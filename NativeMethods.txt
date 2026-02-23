@@ -1,0 +1,5 @@
+CreateFile
+DeviceIoControl
+CloseHandle
+FILE_ACCESS_RIGHTS
+GetCurrentProcessId
