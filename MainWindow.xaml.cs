@@ -3,14 +3,8 @@ using Microsoft.UI.Xaml;
 using System;
 using System.Text;
 
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
-
 namespace SmartFnKeys
 {
-    /// <summary>
-    /// An empty window that can be used on its own or navigated to within a Frame.
-    /// </summary>
     public sealed partial class MainWindow : Window
     {
         private readonly FnLockFeature _fnLock = new();
@@ -21,21 +15,25 @@ namespace SmartFnKeys
         {
             InitializeComponent();
             RefreshWindows();
-            this.Activated += MainWindow_Activated;
+            Activated += MainWindow_Activated;
 
             // Инициализируем таймер
             _focusTimer = new DispatcherTimer();
             _focusTimer.Interval = TimeSpan.FromMilliseconds(50); // Проверка каждые 0.5 сек
             _focusTimer.Tick += FocusTimer_Tick;
             _focusTimer.Start();
+            Closed += (s, e) =>
+            {
+                _focusTimer?.Stop();
+            };
         }
 
         private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
         {
             // Отписываемся, чтобы код сработал только один раз при запуске
-            this.Activated -= MainWindow_Activated;
+            Activated -= MainWindow_Activated;
 
-            LoadInitialState();
+            LoadCurrentState();
             RefreshWindows(); // Не забываем загрузить наш список процессов
         }
 
@@ -62,16 +60,28 @@ namespace SmartFnKeys
             }
         }
 
-        private async void LoadInitialState()
+        private async void LoadCurrentState()
         {
+            // Проверка: если дескриптор окна уже равен 0 (IntPtr.Zero), выходим
+            var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+            if (hWnd == IntPtr.Zero) {
+                return;
+            }
+
             try
             {
                 var state = await _fnLock.GetStateAsync();
-                this.Title = $"Smart Fn Keys | Status: {state}";
+                Title = $"Smart Fn Keys | Status: {state}";
             }
             catch (Exception ex)
             {
-                this.Title = $"Smart Fn Keys | Error: {ex.Message}";
+                // Не логируем ошибку, если окно закрывается в процессе выполнения catch
+                if (WinRT.Interop.WindowNative.GetWindowHandle(this) != IntPtr.Zero)
+                {
+                    return;
+                }
+
+                Title = $"Smart Fn Keys | Error: {ex.Message}";
             }
         }
 
@@ -105,6 +115,8 @@ namespace SmartFnKeys
                 _previousFocusedWindow = title;
                 RefreshWindows();
             }
+
+            LoadCurrentState();
         }
     }
 }
