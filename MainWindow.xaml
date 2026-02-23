@@ -13,21 +13,92 @@
         <DesktopAcrylicBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid x:Name="ShadowCastGrid" Padding="40">
+    <Grid x:Name="ShadowCastGrid" Padding="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <TextBlock>
-            <Run FontSize="24" Foreground="#FFFC5185">Lenovo Smart Fn Keys</Run>
-            <LineBreak />
-            <Run x:Name="StatusRun" Text="Current status:" />
-        </TextBlock>
-        <Button
-            x:Name="SwitchFnStatus"
-            Click="SwitchFnStatus_Click"
-            Content="Переключить статус" />
-
-        <StackPanel>
-            <Button Click="RefreshWindows_Click" Content="Обновить список окон" />
-            <ListView x:Name="WindowsListView" />
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <TextBlock>
+                <Run FontSize="24" Foreground="#FFFC5185">Smart Fn Keys for Lenovo™</Run>
+                <LineBreak />
+                <Run x:Name="StatusRun" Text="Current status:" />
+            </TextBlock>
+            <Button
+                x:Name="SwitchFnStatus"
+                Margin="0,10,0,0"
+                Click="SwitchFnStatus_Click"
+                Content="Переключить статус" />
         </StackPanel>
+
+        <Grid Grid.Row="0" Padding="12,10,12,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="150" />
+                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="80" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                Grid.Column="0"
+                FontWeight="Bold"
+                Text="Имя процесса" />
+            <TextBlock
+                Grid.Column="1"
+                Margin="10,0"
+                FontWeight="Bold"
+                Text="Заголовок" />
+            <TextBlock
+                Grid.Column="2"
+                FontWeight="Bold"
+                Text="Путь" />
+            <TextBlock
+                Grid.Column="3"
+                HorizontalAlignment="Right"
+                FontWeight="Bold"
+                Text="Статус" />
+        </Grid>
+
+        <ListView
+            x:Name="WindowsListView"
+            Grid.Row="1"
+            SelectionMode="None">
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="local:WindowInfo">
+                    <Grid Padding="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="300" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="80" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="{x:Bind ProcessName}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Margin="10,0"
+                            VerticalAlignment="Center"
+                            Text="{x:Bind Title}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="Gray"
+                            Text="{x:Bind FullPath}"
+                            TextTrimming="CharacterEllipsis" />
+                        <ToggleSwitch
+                            Grid.Column="3"
+                            HorizontalAlignment="Right"
+                            IsOn="{x:Bind IsActive, Mode=TwoWay}"
+                            OffContent=""
+                            OnContent="" />
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
     </Grid>
 </Window>

@@ -23,9 +23,9 @@ namespace SmartFnKeys
 
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
-        public static List<string> GetOpenWindows()
+        public static List<WindowInfo> GetOpenWindows()
         {
-            List<string> windowList = new List<string>();
+            List<WindowInfo> windowList = new List<WindowInfo>();
 
             EnumWindows((hWnd, lParam) =>
             {
@@ -52,7 +52,13 @@ namespace SmartFnKeys
                     using (Process proc = Process.GetProcessById((int)processId))
                     {
                         string processName = proc.MainModule?.ModuleName ?? "Unknown"; // Например, chrome.exe
-                        windowList.Add($"{processName.ToLower()} | {title}");
+                        windowList.Add(new WindowInfo
+                        {
+                            ProcessName = proc.MainModule.ModuleName.ToLower(),
+                            Title = title,
+                            FullPath = proc.MainModule.FileName,
+                            IsActive = true
+                        });
                     }
                 }
                 catch

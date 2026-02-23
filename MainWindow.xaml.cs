@@ -18,9 +18,11 @@ namespace SmartFnKeys
         {
             InitializeComponent();
             LoadInitialState();
-            var result = Drivers.Test(); // или просто Test(), если в том же классе
+            //var result = Drivers.Test(); // или просто Test(), если в том же классе
 
-            StatusRun.Text = $"Current status: {result}";
+            //StatusRun.Text = $"Current status: {result}";
+
+            RefreshWindows();
         }
 
         public async void SwitchFnStatus_Click(object sender, RoutedEventArgs e)
@@ -58,7 +60,7 @@ namespace SmartFnKeys
             }
         }
 
-        private void RefreshWindows_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+        private void RefreshWindows()
         {
             var windows = WindowsList.GetOpenWindows();
             WindowsListView.ItemsSource = windows;
