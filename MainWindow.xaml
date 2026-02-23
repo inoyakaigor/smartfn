@@ -16,6 +16,7 @@
     <Grid x:Name="ShadowCastGrid" Padding="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -32,7 +33,7 @@
                 Content="Переключить статус" />
         </StackPanel>
 
-        <Grid Grid.Row="0" Padding="12,10,12,10">
+        <Grid Grid.Row="1" Padding="12,10,12,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="150" />
                 <ColumnDefinition Width="300" />
@@ -61,7 +62,7 @@
 
         <ListView
             x:Name="WindowsListView"
-            Grid.Row="1"
+            Grid.Row="2"
             SelectionMode="None">
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="local:WindowInfo">
@@ -92,6 +93,7 @@
                             TextTrimming="CharacterEllipsis" />
                         <ToggleSwitch
                             Grid.Column="3"
+                            MinWidth="0"
                             HorizontalAlignment="Right"
                             IsOn="{x:Bind IsActive, Mode=TwoWay}"
                             OffContent=""
