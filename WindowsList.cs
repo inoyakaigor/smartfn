@@ -1,6 +1,9 @@
-﻿using System;
+﻿using Microsoft.UI.Xaml.Media.Imaging;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -19,7 +22,7 @@ namespace SmartFnKeys
         private static extern bool IsWindowVisible(IntPtr hWnd);
 
         [DllImport("user32.dll")]
-        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+        public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
@@ -55,12 +58,15 @@ namespace SmartFnKeys
                     using (Process proc = Process.GetProcessById((int)processId))
                     {
                         string processName = proc.MainModule?.ModuleName ?? "Unknown"; // Например, chrome.exe
+                        string path = proc.MainModule.FileName;
+
                         windowList.Add(new WindowInfo
                         {
                             ProcessName = proc.MainModule.ModuleName.ToLower(),
                             Title = title,
                             FullPath = proc.MainModule.FileName,
-                            IsActive = true
+                            IsActive = true,
+                            AppIcon = GetIcon(path)
                         });
                     }
                 }
@@ -73,6 +79,30 @@ namespace SmartFnKeys
             }, IntPtr.Zero);
 
             return windowList;
+        }
+
+        private static BitmapImage? GetIcon(string fileName)
+        {
+            try {
+                using (Icon icon = Icon.ExtractAssociatedIcon(fileName))
+                {
+                    if (icon == null)
+                    {
+                        return null;
+                    }
+
+                    using (Bitmap bitmap = icon.ToBitmap()) {
+                        using (MemoryStream ms = new MemoryStream())
+                        {
+                            bitmap.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+                            ms.Position = 0;
+                            BitmapImage bitmapImage = new BitmapImage();
+                            bitmapImage.SetSource(ms.AsRandomAccessStream());
+                            return bitmapImage;
+                        } 
+                    }
+                }
+            } catch { return null; }
         }
     }
 }

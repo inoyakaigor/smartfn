@@ -1,6 +1,8 @@
 using LenovoLegionToolkit;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using System;
+using System.Collections.Generic;
 using System.Text;
 
 namespace SmartFnKeys
@@ -10,6 +12,7 @@ namespace SmartFnKeys
         private readonly FnLockFeature _fnLock = new();
         private DispatcherTimer _focusTimer;
         private string _previousFocusedWindow = string.Empty;
+        List<WindowInfo> _windowFnStatuses = new List<WindowInfo>();
 
         public MainWindow()
         {
@@ -117,6 +120,11 @@ namespace SmartFnKeys
             }
 
             LoadCurrentState();
+        }
+
+        public void WindowsListView_ToggleChanged(object sender, RoutedEventArgs e)
+        {
+            return;
         }
     }
 }

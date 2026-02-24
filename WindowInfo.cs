@@ -1,4 +1,6 @@
-﻿namespace SmartFnKeys
+﻿using Microsoft.UI.Xaml.Media;
+
+namespace SmartFnKeys
 {
     public class WindowInfo
     {
@@ -6,5 +8,6 @@
         public string Title { get; set; }
         public string FullPath { get; set; }
         public bool IsActive { get; set; } // Для состояния ToggleSwitch
+        public ImageSource? AppIcon { get; set; }
     }
 }

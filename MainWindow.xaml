@@ -74,10 +74,18 @@
                             <ColumnDefinition Width="80" />
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock
+                        <StackPanel
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            Text="{x:Bind ProcessName}" />
+                            Orientation="Horizontal">
+                            <Image
+                                Width="16"
+                                Height="16"
+                                Margin="0,0,8,0"
+                                Source="{x:Bind AppIcon}"
+                                Stretch="Uniform" />
+                            <TextBlock VerticalAlignment="Center" Text="{x:Bind ProcessName}" />
+                        </StackPanel>
                         <TextBlock
                             Grid.Column="1"
                             Margin="10,0"
@@ -97,7 +105,8 @@
                             HorizontalAlignment="Right"
                             IsOn="{x:Bind IsActive, Mode=TwoWay}"
                             OffContent=""
-                            OnContent="" />
+                            OnContent=""
+                            Toggled="WindowsListView_ToggleChanged" />
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>
