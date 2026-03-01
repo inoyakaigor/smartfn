@@ -128,16 +128,22 @@
                     <TextBlock
                         FontSize="18"
                         FontWeight="SemiBold"
-                        Text="Разработано:" />
-                    <TextBlock
+                        Text="Made with ❤️ by Igor «InoY» Zviagintsev" />
+                    <!--
+                        TextBlock
                         FontSize="16"
                         Foreground="{ThemeResource SystemControlForegroundAccentBrush}"
-                        Text="Ваше Имя" />
+                        Text="" /
+                    -->
+                    <HyperlinkButton
+                        Padding="0"
+                        Content="inoy.dev"
+                        NavigateUri="https://inoy.dev" />
                     <TextBlock
                         Margin="0,20,0,0"
                         FontSize="12"
                         Foreground="Gray"
-                        Text="© 2026 Все права защищены" />
+                        Text="Lenovo is trademark of Lenovo Group Limited" />
                 </StackPanel>
             </TabViewItem>
         </TabView>
