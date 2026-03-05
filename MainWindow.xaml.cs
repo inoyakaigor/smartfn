@@ -13,11 +13,13 @@ namespace SmartFnKeys
         private DispatcherTimer _focusTimer;
         private string _previousFocusedWindow = string.Empty;
         List<WindowInfo> _windowFnStatuses = new List<WindowInfo>();
+        List<WindowInfo>? _settings = new List<WindowInfo>();
 
         public MainWindow()
         {
             InitializeComponent();
             RefreshWindows();
+            LoadSettings();
             Activated += MainWindow_Activated;
 
             // Инициализируем таймер
@@ -125,6 +127,10 @@ namespace SmartFnKeys
         public void WindowsListView_ToggleChanged(object sender, RoutedEventArgs e)
         {
             return;
+        }
+
+        private async void LoadSettings() {
+            _settings = await Settings.LoadSettings();
         }
     }
 }

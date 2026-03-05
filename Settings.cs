@@ -11,13 +11,13 @@ namespace SmartFnKeys
 {
     class Settings
     {
-        private string _saveDirectory = Path.Combine(
+        private static string _saveDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "Igor Zviagintsev"
         );
 
-        private string SaveFileName => Path.Combine(_saveDirectory, "settings.json");
-        public async Task SaveSettings(List<WindowInfo> list) {
+        private static string SaveFileName => Path.Combine(_saveDirectory, "settings.json");
+        public static async Task SaveSettings(List<WindowInfo> list) {
             try
             {
                 if (!Directory.Exists(_saveDirectory))
@@ -25,7 +25,14 @@ namespace SmartFnKeys
                     Directory.CreateDirectory(_saveDirectory);
                 }
 
-                string json = JsonSerializer.Serialize(list);
+                var settings = list.Select(w => new
+                {
+                    w.Title,
+                    w.ProcessName,
+                    w.IsActive
+                });
+
+                string json = JsonSerializer.Serialize(settings);
                 await File.WriteAllTextAsync(SaveFileName, json);
             }
             catch (Exception ex) {
@@ -33,16 +40,30 @@ namespace SmartFnKeys
             }
         }
 
-        public async Task<List<WindowInfo>?> LoadSettings(List<WindowInfo> list)
+        public static async Task<List<WindowInfo>?> LoadSettings()
         {
             if (!File.Exists(SaveFileName))
             {
                 return null;
             }
+
             try
             {
                 string json = await File.ReadAllTextAsync(SaveFileName);
-                return JsonSerializer.Deserialize<List<WindowInfo>>(json);
+                var savedSettings = JsonSerializer.Deserialize<List<WindowInfo>>(json);
+
+                if (savedSettings == null) {
+                    return null;
+                }
+
+                return savedSettings.Select(s => new WindowInfo
+                {
+                    ProcessName = s.ProcessName,
+                    IsActive = s.IsActive,
+                    Title = s.Title,
+                    FullPath = string.Empty,
+                    AppIcon = null
+                }).ToList();
             } catch (Exception ex)
             {
                 Debug.WriteLine(ex);

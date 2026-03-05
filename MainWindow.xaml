@@ -27,7 +27,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Margin="0,0,0,20">
+                    <!--StackPanel Grid.Row="0" Margin="0,0,0,20">
                         <TextBlock>
                             <Run FontSize="24" Foreground="#FFFC5185">Smart Fn Keys for Lenovo™</Run>
                             <LineBreak />
@@ -38,7 +38,7 @@
                             Margin="0,10,0,0"
                             Click="SwitchFnStatus_Click"
                             Content="Переключить статус" />
-                    </StackPanel>
+                    </StackPanel-->
 
                     <Grid
                         Grid.Row="1"
@@ -147,5 +147,25 @@
                 </StackPanel>
             </TabViewItem>
         </TabView>
+        <!--  Плавающая кнопка (FAB)  -->
+        <Button
+            Width="56"
+            Height="56"
+            Margin="20"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            Background="{ThemeResource SystemAccentColor}"
+            Click="FAB_Click"
+            Style="{StaticResource AccentButtonStyle}">
+            <Button.Content>
+                <FontIcon Glyph="&#xEDAB;" />
+            </Button.Content>
+            <!--  Скругление углов для круглой формы  -->
+            <Button.CornerRadius>28</Button.CornerRadius>
+            <!--  Тень для эффекта "плавания"  -->
+            <Button.Shadow>
+                <ThemeShadow />
+            </Button.Shadow>
+        </Button>
     </Grid>
 </Window>
