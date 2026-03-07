@@ -20,7 +20,7 @@ namespace SmartFnKeys
             InitializeComponent();
             RefreshWindows();
             LoadSettings();
-            Activated += MainWindow_Activated;
+            //Activated += MainWindow_Activated;
 
             // Инициализируем таймер
             _focusTimer = new DispatcherTimer();
@@ -90,7 +90,7 @@ namespace SmartFnKeys
             }
         }
 
-        private void RefreshWindows()
+        public void RefreshWindows(object? sender = null, RoutedEventArgs? e = null)
         {
             var windows = WindowsList.GetOpenWindows();
             WindowsListView.ItemsSource = windows;
@@ -113,7 +113,7 @@ namespace SmartFnKeys
                 return;
             }
             
-            StatusRun.Text = $"Focus: {title}";
+            //StatusRun.Text = $"Focus: {title}";
             
             if (_previousFocusedWindow != title)
             {

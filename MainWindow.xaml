@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Window
-    x:Class="SmartFnKeys.MainWindow"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:local="using:SmartFnKeys"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Title="Smart Fn Keys for Lenovo"
-    mc:Ignorable="d">
+	x:Class="SmartFnKeys.MainWindow"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:local="using:SmartFnKeys"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	Title="Smart Fn Keys for Lenovo"
+	mc:Ignorable="d">
 
-    <Window.SystemBackdrop>
-        <DesktopAcrylicBackdrop />
-    </Window.SystemBackdrop>
+	<Window.SystemBackdrop>
+		<DesktopAcrylicBackdrop />
+	</Window.SystemBackdrop>
 
-    <Grid x:Name="ShadowCastGrid" Padding="10,-5">
-        <TabView CanReorderTabs="False">
-            <TabViewItem Header="Процессы" IsClosable="False">
-                <TabViewItem.IconSource>
-                    <SymbolIconSource Symbol="AllApps" />
-                </TabViewItem.IconSource>
+	<Grid x:Name="ShadowCastGrid" Padding="10,-5">
+		<TabView CanReorderTabs="False">
+			<TabViewItem Header="Процессы" IsClosable="False">
+				<TabViewItem.IconSource>
+					<SymbolIconSource Symbol="AllApps" />
+				</TabViewItem.IconSource>
 
-                <Grid Padding="20">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+				<Grid Padding="20">
+					<Grid.RowDefinitions>
+						<RowDefinition Height="Auto" />
+						<RowDefinition Height="Auto" />
+						<RowDefinition Height="*" />
+					</Grid.RowDefinitions>
 
-                    <!--StackPanel Grid.Row="0" Margin="0,0,0,20">
+					<!--StackPanel Grid.Row="0" Margin="0,0,0,20">
                         <TextBlock>
                             <Run FontSize="24" Foreground="#FFFC5185">Smart Fn Keys for Lenovo™</Run>
                             <LineBreak />
@@ -40,132 +40,125 @@
                             Content="Переключить статус" />
                     </StackPanel-->
 
-                    <Grid
-                        Grid.Row="1"
-                        Padding="12,10,12,10"
-                        Background="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="150" />
-                            <ColumnDefinition Width="300" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="80" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Grid.Column="0"
-                            FontWeight="Bold"
-                            Text="Имя процесса" />
-                        <TextBlock
-                            Grid.Column="1"
-                            Margin="10,0"
-                            FontWeight="Bold"
-                            Text="Заголовок" />
-                        <TextBlock
-                            Grid.Column="2"
-                            FontWeight="Bold"
-                            Text="Путь" />
-                        <TextBlock
-                            Grid.Column="3"
-                            HorizontalAlignment="Right"
-                            FontWeight="Bold"
-                            Text="Статус" />
-                    </Grid>
+					<Grid
+						Grid.Row="1"
+						Padding="12,10,12,10"
+						Background="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="150" />
+							<ColumnDefinition Width="300" />
+							<ColumnDefinition Width="*" />
+							<ColumnDefinition Width="80" />
+						</Grid.ColumnDefinitions>
+						<TextBlock
+							Grid.Column="0"
+							FontWeight="Bold"
+							Text="Имя процесса" />
+						<TextBlock
+							Grid.Column="1"
+							Margin="10,0"
+							FontWeight="Bold"
+							Text="Заголовок" />
+						<TextBlock
+							Grid.Column="2"
+							FontWeight="Bold"
+							Text="Путь" />
+						<TextBlock
+							Grid.Column="3"
+							HorizontalAlignment="Right"
+							FontWeight="Bold"
+							Text="Статус" />
+					</Grid>
 
-                    <ListView
-                        x:Name="WindowsListView"
-                        Grid.Row="2"
-                        SelectionMode="None">
-                        <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="local:WindowInfo">
-                                <Grid Padding="0,4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="150" />
-                                        <ColumnDefinition Width="300" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="80" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel
-                                        Grid.Column="0"
-                                        VerticalAlignment="Center"
-                                        Orientation="Horizontal">
-                                        <Image
-                                            Width="16"
-                                            Height="16"
-                                            Margin="0,0,8,0"
-                                            Source="{x:Bind AppIcon}"
-                                            Stretch="Uniform" />
-                                        <TextBlock VerticalAlignment="Center" Text="{x:Bind ProcessName}" />
-                                    </StackPanel>
-                                    <TextBlock
-                                        Grid.Column="1"
-                                        Margin="10,0"
-                                        VerticalAlignment="Center"
-                                        Text="{x:Bind Title}"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        Grid.Column="2"
-                                        VerticalAlignment="Center"
-                                        FontSize="12"
-                                        Foreground="Gray"
-                                        Text="{x:Bind FullPath}"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <ToggleSwitch
-                                        Grid.Column="3"
-                                        HorizontalAlignment="Right"
-                                        IsOn="{x:Bind IsActive, Mode=TwoWay}"
-                                        Toggled="WindowsListView_ToggleChanged" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-                </Grid>
-            </TabViewItem>
+					<ListView
+						x:Name="WindowsListView"
+						Grid.Row="2"
+						SelectionMode="None">
+						<ListView.ItemTemplate>
+							<DataTemplate x:DataType="local:WindowInfo">
+								<Grid Padding="0,4">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="150" />
+										<ColumnDefinition Width="300" />
+										<ColumnDefinition Width="*" />
+										<ColumnDefinition Width="80" />
+									</Grid.ColumnDefinitions>
+									<StackPanel
+										Grid.Column="0"
+										VerticalAlignment="Center"
+										Orientation="Horizontal">
+										<Image
+											Width="16"
+											Height="16"
+											Margin="0,0,8,0"
+											Source="{x:Bind AppIcon}"
+											Stretch="Uniform" />
+										<TextBlock VerticalAlignment="Center" Text="{x:Bind ProcessName}" />
+									</StackPanel>
+									<TextBlock
+										Grid.Column="1"
+										Margin="10,0"
+										VerticalAlignment="Center"
+										Text="{x:Bind Title}"
+										TextTrimming="CharacterEllipsis" />
+									<TextBlock
+										Grid.Column="2"
+										VerticalAlignment="Center"
+										FontSize="12"
+										Foreground="Gray"
+										Text="{x:Bind FullPath}"
+										TextTrimming="CharacterEllipsis" />
+									<ToggleSwitch
+										Grid.Column="3"
+										MinWidth="0"
+										HorizontalAlignment="Right"
+										IsOn="{x:Bind IsActive, Mode=TwoWay}"
+										OffContent=""
+										OnContent=""
+										Toggled="WindowsListView_ToggleChanged" />
+								</Grid>
+							</DataTemplate>
+						</ListView.ItemTemplate>
+					</ListView>
+					<Button
+						HorizontalAlignment="Right"
+						Click="RefreshWindows"
+						Style="{StaticResource AccentButtonStyle}">
+						<StackPanel Orientation="Horizontal" Spacing="8">
+							<FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xEDAB;" />
+							<TextBlock Text="Refresh" />
+						</StackPanel>
+					</Button>
+				</Grid>
+			</TabViewItem>
 
-            <TabViewItem Header="Credits">
-                <TabViewItem.IconSource>
-                    <SymbolIconSource Symbol="Contact" />
-                </TabViewItem.IconSource>
-                <StackPanel Padding="40" Spacing="10">
-                    <TextBlock
-                        FontSize="18"
-                        FontWeight="SemiBold"
-                        Text="Made with ❤️ by Igor «InoY» Zviagintsev" />
-                    <!--
-                        TextBlock
-                        FontSize="16"
-                        Foreground="{ThemeResource SystemControlForegroundAccentBrush}"
-                        Text="" /
-                    -->
-                    <HyperlinkButton
-                        Padding="0"
-                        Content="inoy.dev"
-                        NavigateUri="https://inoy.dev" />
-                    <TextBlock
-                        Margin="0,20,0,0"
-                        FontSize="12"
-                        Foreground="Gray"
-                        Text="Lenovo is trademark of Lenovo Group Limited" />
-                </StackPanel>
-            </TabViewItem>
-        </TabView>
-        <!--  Плавающая кнопка (FAB)  -->
-        <Button
-            Width="56"
-            Height="56"
-            Margin="20"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Bottom"
-            Background="{ThemeResource SystemAccentColor}"
-            Click="FAB_Click"
-            Style="{StaticResource AccentButtonStyle}">
-            <Button.Content>
-                <FontIcon Glyph="&#xEDAB;" />
-            </Button.Content>
-            <!--  Скругление углов для круглой формы  -->
-            <Button.CornerRadius>28</Button.CornerRadius>
-            <!--  Тень для эффекта "плавания"  -->
-            <Button.Shadow>
-                <ThemeShadow />
-            </Button.Shadow>
-        </Button>
-    </Grid>
+			<TabViewItem Header="Credits">
+				<TabViewItem.IconSource>
+					<SymbolIconSource Symbol="Contact" />
+				</TabViewItem.IconSource>
+				<StackPanel Padding="40" Spacing="10">
+					<TextBlock
+						FontSize="18"
+						FontWeight="SemiBold"
+						Text="Made with ❤️ by Igor «InoY» Zviagintsev" />
+					<!--
+						TextBlock
+						FontSize="16"
+						Foreground="{ThemeResource SystemControlForegroundAccentBrush}"
+						Text="" /
+					-->
+					<TextBlock FontSize="14">
+						<Hyperlink NavigateUri="https://inoy.dev">
+							inoy.dev
+						</Hyperlink>
+					</TextBlock>
+					<TextBlock
+						Margin="0,20,0,0"
+						FontSize="12"
+						Foreground="Gray"
+						Text="Lenovo is trademark of Lenovo Group Limited" />
+				</StackPanel>
+			</TabViewItem>
+		</TabView>
+	</Grid>
 </Window>
