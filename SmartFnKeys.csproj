@@ -15,15 +15,8 @@
 	  <WindowsTargetPlatformVersion>10.0.19041.0</WindowsTargetPlatformVersion>
 
   </PropertyGroup>
-
   <ItemGroup>
-    <Content Include="Assets\SplashScreen.scale-200.png" />
-    <Content Include="Assets\LockScreenLogo.scale-200.png" />
-    <Content Include="Assets\Square150x150Logo.scale-200.png" />
-    <Content Include="Assets\Square44x44Logo.scale-200.png" />
-    <Content Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png" />
-    <Content Include="Assets\StoreLogo.png" />
-    <Content Include="Assets\Wide310x150Logo.scale-200.png" />
+    <None Remove="ProcessPickerContent.xaml" />
   </ItemGroup>
 
   <ItemGroup>
@@ -69,8 +62,15 @@
 	<ItemGroup>
 		<AdditionalFiles Include="NativeMethods.txt" />
 	</ItemGroup>
+
+	<ItemGroup>
+	  <Page Update="ProcessPickerContent.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </Page>
+	</ItemGroup>
 	<PropertyGroup>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<CsWin32EnablePreviewFeatures>true</CsWin32EnablePreviewFeatures>
+		<ApplicationIcon>Assets\app.ico</ApplicationIcon>
 	</PropertyGroup>
 </Project>
