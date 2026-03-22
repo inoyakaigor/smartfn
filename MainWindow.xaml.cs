@@ -22,9 +22,9 @@ namespace SmartFnKeys
             LoadSettings();
             //Activated += MainWindow_Activated;
 
-            // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+            // Инициализируем таймер
             _focusTimer = new DispatcherTimer();
-            _focusTimer.Interval = TimeSpan.FromMilliseconds(50); // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ 0.5 пїЅпїЅпїЅ
+            _focusTimer.Interval = TimeSpan.FromMilliseconds(50); // Проверка каждые 0.5 сек
             _focusTimer.Tick += FocusTimer_Tick;
             _focusTimer.Start();
             Closed += (s, e) =>
@@ -35,11 +35,11 @@ namespace SmartFnKeys
 
         private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
         {
-            // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+            // Отписываемся, чтобы код сработал только один раз при запуске
             Activated -= MainWindow_Activated;
 
             LoadCurrentState();
-            RefreshWindows(); // пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+            RefreshWindows(); // Не забываем загрузить наш список процессов
         }
 
         public async void SwitchFnStatus_Click(object sender, RoutedEventArgs e)
@@ -67,7 +67,7 @@ namespace SmartFnKeys
 
         private async void LoadCurrentState()
         {
-            // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ 0 (IntPtr.Zero), пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+            // Проверка: если дескриптор окна уже равен 0 (IntPtr.Zero), выходим
             var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
             if (hWnd == IntPtr.Zero) {
                 return;
@@ -80,7 +80,7 @@ namespace SmartFnKeys
             }
             catch (Exception ex)
             {
-                // пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ catch
+                // Не логируем ошибку, если окно закрывается в процессе выполнения catch
                 if (WinRT.Interop.WindowNative.GetWindowHandle(this) != IntPtr.Zero)
                 {
                     return;
@@ -98,12 +98,12 @@ namespace SmartFnKeys
 
         private void FocusTimer_Tick(object sender, object e)
         {
-            // 1. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
+            // 1. Получаем дескриптор активного окна
             IntPtr activeHWnd = WindowsList.GetForegroundWindow();
 
-            // 2. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ GetWindowText пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+            // 2. Используем уже имеющийся метод GetWindowText для получения заголовка
             StringBuilder titleBuilder = new StringBuilder(256);
-            // пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ GetWindowText пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ WindowsList пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+            // Нам нужно сделать GetWindowText публичным в WindowsList или переиспользовать логику
             WindowsList.GetWindowText(activeHWnd, titleBuilder, 256);
 
             string title = titleBuilder.ToString();
@@ -132,5 +132,37 @@ namespace SmartFnKeys
         private async void LoadSettings() {
             _settings = await Settings.LoadSettings();
         }
-    }
+
+
+		private async void AddRule(object sender, RoutedEventArgs e)
+		{
+			// Создаем экземпляр нашего списка процессов
+			var picker = new ProcessPickerContent();
+
+			// Создаем диалоговое окно
+			ContentDialog dialog = new ContentDialog
+			{
+				Title = "Добавить новое правило",
+				Content = picker,
+				PrimaryButtonText = "Добавить",
+				CloseButtonText = "Отмена",
+				XamlRoot = this.Content.XamlRoot // Важно для WinUI 3
+			};
+
+			var result = await dialog.ShowAsync();
+
+			// Если нажата кнопка "Добавить" и процесс выбран
+			if (result == ContentDialogResult.Primary && picker.SelectedProcess != null)
+			{
+				var newRule = picker.SelectedProcess;
+				newRule.IsActive = true;
+
+				// Добавляем в основной список (предположим, он называется _windowFnStatuses)
+				_windowFnStatuses.Add(newRule);
+
+				// Обновляем отображение в главном окне
+				RefreshWindows();
+			}
+		}
+	}
 }

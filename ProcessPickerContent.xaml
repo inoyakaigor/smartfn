@@ -1,0 +1,40 @@
+<UserControl
+	x:Class="SmartFnKeys.ProcessPickerContent"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:local="using:SmartFnKeys"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	mc:Ignorable="d">
+
+	<Grid MinWidth="400" MinHeight="500">
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto" />
+			<RowDefinition Height="*" />
+		</Grid.RowDefinitions>
+
+		<TextBox
+			x:Name="SearchBox"
+			Margin="0,0,0,10"
+			Header="Выберите процесс из списка:"
+			PlaceholderText="Поиск процесса..." />
+
+		<ListView
+			x:Name="AllProcessesListView"
+			Grid.Row="1"
+			SelectionMode="Single">
+			<ListView.ItemTemplate>
+				<DataTemplate x:DataType="local:WindowInfo">
+					<StackPanel Padding="5" Orientation="Horizontal">
+						<TextBlock FontWeight="Bold" Text="{x:Bind ProcessName}" />
+						<TextBlock
+							Margin="10,0,0,0"
+							Foreground="Gray"
+							Text="{x:Bind Title}"
+							TextTrimming="CharacterEllipsis" />
+					</StackPanel>
+				</DataTemplate>
+			</ListView.ItemTemplate>
+		</ListView>
+	</Grid>
+</UserControl>

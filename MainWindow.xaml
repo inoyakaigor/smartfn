@@ -113,15 +113,26 @@
 							</DataTemplate>
 						</ListView.ItemTemplate>
 					</ListView>
-					<Button
+					<StackPanel
+						Grid.Row="2"
+						Margin="0,0,0,10"
 						HorizontalAlignment="Right"
-						Click="RefreshWindows"
-						Style="{StaticResource AccentButtonStyle}">
-						<StackPanel Orientation="Horizontal" Spacing="8">
-							<FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xEDAB;" />
-							<TextBlock Text="Refresh" />
-						</StackPanel>
-					</Button>
+						VerticalAlignment="Bottom"
+						Orientation="Horizontal"
+						Spacing="10">
+						<Button Click="AddRule" Style="{StaticResource AccentButtonStyle}">
+							<StackPanel Orientation="Horizontal" Spacing="8">
+								<FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE710;" />
+								<TextBlock Text="Add rule" />
+							</StackPanel>
+						</Button>
+						<Button Click="RefreshWindows" Style="{StaticResource AccentButtonStyle}">
+							<StackPanel Orientation="Horizontal" Spacing="8">
+								<FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xEDAB;" />
+								<TextBlock Text="Refresh" />
+							</StackPanel>
+						</Button>
+					</StackPanel>
 				</Grid>
 			</TabViewItem>
 
