@@ -26,25 +26,12 @@
 						<RowDefinition Height="Auto" />
 						<RowDefinition Height="*" />
 					</Grid.RowDefinitions>
-
-					<!--StackPanel Grid.Row="0" Margin="0,0,0,20">
-                        <TextBlock>
-                            <Run FontSize="24" Foreground="#FFFC5185">Smart Fn Keys for Lenovo™</Run>
-                            <LineBreak />
-                            <Run x:Name="StatusRun" Text="Current status:" />
-                        </TextBlock>
-                        <Button
-                            x:Name="SwitchFnStatus"
-                            Margin="0,10,0,0"
-                            Click="SwitchFnStatus_Click"
-                            Content="Переключить статус" />
-                    </StackPanel-->
-
 					<Grid
 						Grid.Row="1"
 						Padding="12,10,12,10"
 						Background="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}">
 						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="50" />
 							<ColumnDefinition Width="150" />
 							<ColumnDefinition Width="300" />
 							<ColumnDefinition Width="*" />
@@ -53,21 +40,25 @@
 						<TextBlock
 							Grid.Column="0"
 							FontWeight="Bold"
-							Text="Имя процесса" />
+							Text="Rule" />
 						<TextBlock
 							Grid.Column="1"
-							Margin="10,0"
 							FontWeight="Bold"
-							Text="Заголовок" />
+							Text="Process name" />
 						<TextBlock
 							Grid.Column="2"
+							Margin="10,0"
 							FontWeight="Bold"
-							Text="Путь" />
+							Text="Window title" />
 						<TextBlock
 							Grid.Column="3"
+							FontWeight="Bold"
+							Text="Executable path" />
+						<TextBlock
+							Grid.Column="4"
 							HorizontalAlignment="Right"
 							FontWeight="Bold"
-							Text="Статус" />
+							Text="Fn state" />
 					</Grid>
 
 					<ListView
@@ -78,13 +69,15 @@
 							<DataTemplate x:DataType="local:WindowInfo">
 								<Grid Padding="0,4">
 									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="50" />
 										<ColumnDefinition Width="150" />
 										<ColumnDefinition Width="300" />
 										<ColumnDefinition Width="*" />
 										<ColumnDefinition Width="80" />
 									</Grid.ColumnDefinitions>
+									<CheckBox Grid.Column="0" />
 									<StackPanel
-										Grid.Column="0"
+										Grid.Column="1"
 										VerticalAlignment="Center"
 										Orientation="Horizontal">
 										<Image
@@ -96,20 +89,20 @@
 										<TextBlock VerticalAlignment="Center" Text="{x:Bind ProcessName}" />
 									</StackPanel>
 									<TextBlock
-										Grid.Column="1"
+										Grid.Column="2"
 										Margin="10,0"
 										VerticalAlignment="Center"
 										Text="{x:Bind Title}"
 										TextTrimming="CharacterEllipsis" />
 									<TextBlock
-										Grid.Column="2"
+										Grid.Column="3"
 										VerticalAlignment="Center"
 										FontSize="12"
 										Foreground="Gray"
 										Text="{x:Bind FullPath}"
 										TextTrimming="CharacterEllipsis" />
 									<ToggleSwitch
-										Grid.Column="3"
+										Grid.Column="4"
 										MinWidth="0"
 										HorizontalAlignment="Right"
 										IsOn="{x:Bind IsActive, Mode=TwoWay}"

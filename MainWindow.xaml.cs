@@ -22,9 +22,9 @@ namespace SmartFnKeys
             LoadSettings();
             //Activated += MainWindow_Activated;
 
-            // Инициализируем таймер
+            // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
             _focusTimer = new DispatcherTimer();
-            _focusTimer.Interval = TimeSpan.FromMilliseconds(50); // Проверка каждые 0.5 сек
+            _focusTimer.Interval = TimeSpan.FromMilliseconds(50); // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ 0.5 пїЅпїЅпїЅ
             _focusTimer.Tick += FocusTimer_Tick;
             _focusTimer.Start();
             Closed += (s, e) =>
@@ -35,11 +35,11 @@ namespace SmartFnKeys
 
         private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
         {
-            // Отписываемся, чтобы код сработал только один раз при запуске
+            // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
             Activated -= MainWindow_Activated;
 
             LoadCurrentState();
-            RefreshWindows(); // Не забываем загрузить наш список процессов
+            RefreshWindows(); // пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
         }
 
         public async void SwitchFnStatus_Click(object sender, RoutedEventArgs e)
@@ -67,7 +67,7 @@ namespace SmartFnKeys
 
         private async void LoadCurrentState()
         {
-            // Проверка: если дескриптор окна уже равен 0 (IntPtr.Zero), выходим
+            // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ 0 (IntPtr.Zero), пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
             var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
             if (hWnd == IntPtr.Zero) {
                 return;
@@ -80,7 +80,7 @@ namespace SmartFnKeys
             }
             catch (Exception ex)
             {
-                // Не логируем ошибку, если окно закрывается в процессе выполнения catch
+                // пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ catch
                 if (WinRT.Interop.WindowNative.GetWindowHandle(this) != IntPtr.Zero)
                 {
                     return;
@@ -93,17 +93,17 @@ namespace SmartFnKeys
         public void RefreshWindows(object? sender = null, RoutedEventArgs? e = null)
         {
             var windows = WindowsList.GetOpenWindows();
-            WindowsListView.ItemsSource = windows;
+            WindowsListView.ItemsSource = _settings;
         }
 
         private void FocusTimer_Tick(object sender, object e)
         {
-            // 1. Получаем дескриптор активного окна
+            // 1. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
             IntPtr activeHWnd = WindowsList.GetForegroundWindow();
 
-            // 2. Используем уже имеющийся метод GetWindowText для получения заголовка
+            // 2. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ GetWindowText пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
             StringBuilder titleBuilder = new StringBuilder(256);
-            // Нам нужно сделать GetWindowText публичным в WindowsList или переиспользовать логику
+            // пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ GetWindowText пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ WindowsList пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
             WindowsList.GetWindowText(activeHWnd, titleBuilder, 256);
 
             string title = titleBuilder.ToString();

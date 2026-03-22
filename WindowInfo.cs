@@ -9,5 +9,6 @@ namespace SmartFnKeys
         public string FullPath { get; set; }
         public bool IsActive { get; set; } // Для состояния ToggleSwitch
         public ImageSource? AppIcon { get; set; }
-    }
+        public bool RuleIsActive { get; set; }
+	}
 }
