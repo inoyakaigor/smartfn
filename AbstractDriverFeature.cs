@@ -30,7 +30,7 @@ public abstract class AbstractDriverFeature<T>(Func<SafeFileHandle> driverHandle
 
     public virtual async Task<T> GetStateAsync()
     {
-        Debug.WriteLine($"[FnLock] Getting state...");
+        //Debug.WriteLine($"[FnLock] Getting state...");
 
         var outBuffer = await SendCodeAsync(
             DriverHandle(),
@@ -38,11 +38,11 @@ public abstract class AbstractDriverFeature<T>(Func<SafeFileHandle> driverHandle
             GetInBufferValue()
         ).ConfigureAwait(false);
 
-        Debug.WriteLine($"[FnLock] Raw buffer: 0x{outBuffer:X}");
+        //Debug.WriteLine($"[FnLock] Raw buffer: 0x{outBuffer:X}");
 
         var state = await FromInternalAsync(outBuffer).ConfigureAwait(false);
 
-        Debug.WriteLine($"[FnLock] Parsed state: {state}");
+        //Debug.WriteLine($"[FnLock] Parsed state: {state}");
 
         LastState = state;
 

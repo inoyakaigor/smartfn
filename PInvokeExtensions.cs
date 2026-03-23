@@ -53,8 +53,8 @@ public static class PInvokeExtensions
                 null,
                 null);
 
-            Debug.WriteLine($"DeviceIoControl returned: {ret}");
-            Debug.WriteLine($"LastError: {Marshal.GetLastWin32Error()}");
+            //Debug.WriteLine($"DeviceIoControl returned: {ret}");
+            //Debug.WriteLine($"LastError: {Marshal.GetLastWin32Error()}");
 
             outVal = ret ? Marshal.PtrToStructure<TOut>(lpOutBuffer) : default;
 
