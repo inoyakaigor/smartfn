@@ -2,8 +2,12 @@ using LenovoLegionToolkit;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Text;
+using System.Text.Json;
 
 namespace SmartFnKeys
 {
@@ -13,9 +17,10 @@ namespace SmartFnKeys
         private DispatcherTimer _focusTimer;
         private string _previousFocusedWindow = string.Empty;
         List<WindowInfo> _windowFnStatuses = new List<WindowInfo>();
-        List<WindowInfo>? _settings = new List<WindowInfo>();
+		//List<WindowInfo> _settings = new List<WindowInfo>();
+		ObservableCollection<WindowInfo> _settings = new ObservableCollection<WindowInfo>();
 
-        public MainWindow()
+		public MainWindow()
         {
             InitializeComponent();
             RefreshWindows();
@@ -92,7 +97,10 @@ namespace SmartFnKeys
 
         public void RefreshWindows(object? sender = null, RoutedEventArgs? e = null)
         {
-            var windows = WindowsList.GetOpenWindows();
+			//var windows = WindowsList.GetOpenWindows();
+			//string formattedJson = JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true });
+			//Debug.WriteLine(formattedJson);
+   //         Debug.WriteLine($"ДЛИНА ЛИСТА {_settings.Count}");
             WindowsListView.ItemsSource = _settings;
         }
 
@@ -118,7 +126,7 @@ namespace SmartFnKeys
             if (_previousFocusedWindow != title)
             {
                 _previousFocusedWindow = title;
-                RefreshWindows();
+                //RefreshWindows();
             }
 
             LoadCurrentState();
@@ -130,7 +138,9 @@ namespace SmartFnKeys
         }
 
         private async void LoadSettings() {
-            _settings = await Settings.LoadSettings();
+            var savedSettings = await Settings.LoadSettings();
+            _settings = new ObservableCollection<WindowInfo>(savedSettings ?? new List<WindowInfo>());
+            WindowsListView.ItemsSource = _settings;
         }
 
 
@@ -142,11 +152,11 @@ namespace SmartFnKeys
 			// Создаем диалоговое окно
 			ContentDialog dialog = new ContentDialog
 			{
-				Title = "Добавить новое правило",
+				Title = "Add new rule",
 				Content = picker,
-				PrimaryButtonText = "Добавить",
-				CloseButtonText = "Отмена",
-				XamlRoot = this.Content.XamlRoot // Важно для WinUI 3
+				PrimaryButtonText = "Add new rule",
+				CloseButtonText = "Cancel",
+				XamlRoot = Content.XamlRoot // Важно для WinUI 3
 			};
 
 			var result = await dialog.ShowAsync();
@@ -157,8 +167,7 @@ namespace SmartFnKeys
 				var newRule = picker.SelectedProcess;
 				newRule.IsActive = true;
 
-				// Добавляем в основной список (предположим, он называется _windowFnStatuses)
-				_windowFnStatuses.Add(newRule);
+				_settings.Add(newRule);
 
 				// Обновляем отображение в главном окне
 				RefreshWindows();
