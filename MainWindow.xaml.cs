@@ -8,6 +8,10 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using Microsoft.UI;
+using Microsoft.UI.Windowing;
+using WinRT.Interop;
+using System.IO;
 
 namespace SmartFnKeys
 {
@@ -23,7 +27,8 @@ namespace SmartFnKeys
 		public MainWindow()
         {
             InitializeComponent();
-            RefreshWindows();
+			SetTitleBarIcon();
+			RefreshWindows();
             LoadSettings();
             //Activated += MainWindow_Activated;
 
@@ -38,7 +43,23 @@ namespace SmartFnKeys
             };
         }
 
-        private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
+		private void SetTitleBarIcon()
+		{
+			// Получаем дескриптор окна (hWnd)
+			IntPtr hWnd = WindowNative.GetWindowHandle(this);
+
+			// Получаем ID окна
+			WindowId windowId = Win32Interop.GetWindowIdFromWindow(hWnd);
+
+			// Получаем объект AppWindow
+			AppWindow appWindow = AppWindow.GetFromWindowId(windowId);
+
+			// Устанавливаем иконку (путь должен вести к файлу в выходной папке)
+			// "Assets\app.ico" — это относительный путь в вашей папке сборки
+			appWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets/app.ico"));
+		}
+
+		private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
         {
             // Отписываемся, чтобы код сработал только один раз при запуске
             Activated -= MainWindow_Activated;
