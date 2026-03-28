@@ -3,3 +3,14 @@ DeviceIoControl
 CloseHandle
 FILE_ACCESS_RIGHTS
 GetCurrentProcessId
+
+SendMessage
+LoadIcon
+ExtractIcon
+WM_SETICON
+HINSTANCE
+PCWSTR
+HWND
+WPARAM
+LPARAM
+HICON

@@ -16,6 +16,9 @@
 
   </PropertyGroup>
   <ItemGroup>
+    <Content Remove="Assets\app.ico" />
+  </ItemGroup>
+  <ItemGroup>
     <None Remove="ProcessPickerContent.xaml" />
   </ItemGroup>
 
@@ -61,6 +64,10 @@
 
 	<ItemGroup>
 		<AdditionalFiles Include="NativeMethods.txt" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <EmbeddedResource Include="Assets\app.ico" />
 	</ItemGroup>
 
 	<ItemGroup>

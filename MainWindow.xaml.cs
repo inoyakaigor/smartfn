@@ -1,4 +1,6 @@
 using LenovoLegionToolkit;
+using Microsoft.UI;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
@@ -6,18 +8,26 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
-using Microsoft.UI;
-using Microsoft.UI.Windowing;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
 using WinRT.Interop;
-using System.IO;
 
 namespace SmartFnKeys
 {
     public sealed partial class MainWindow : Window
     {
-        private readonly FnLockFeature _fnLock = new();
+		// Константы Win32
+		private const uint WM_SETICON = 0x0080;
+		private const int ICON_SMALL = 0;
+		private const int ICON_BIG = 1;
+
+		private readonly FnLockFeature _fnLock = new();
         private DispatcherTimer _focusTimer;
         private string _previousFocusedWindow = string.Empty;
         List<WindowInfo> _windowFnStatuses = new List<WindowInfo>();
@@ -43,21 +53,36 @@ namespace SmartFnKeys
             };
         }
 
-		private void SetTitleBarIcon()
+		[DllImport("user32.dll", CharSet = CharSet.Auto)]
+		private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+		private unsafe void SetTitleBarIcon()
 		{
-			// Получаем дескриптор окна (hWnd)
-			IntPtr hWnd = WindowNative.GetWindowHandle(this);
-
-			// Получаем ID окна
-			WindowId windowId = Win32Interop.GetWindowIdFromWindow(hWnd);
-
-			// Получаем объект AppWindow
-			AppWindow appWindow = AppWindow.GetFromWindowId(windowId);
-
-			// Устанавливаем иконку (путь должен вести к файлу в выходной папке)
-			// "Assets\app.ico" — это относительный путь в вашей папке сборки
-			appWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets/app.ico"));
-		}
+            try { 
+        		var hWnd = (HWND)WindowNative.GetWindowHandle(this);
+        
+        		string mainModulePath = Process.GetCurrentProcess().MainModule.FileName;
+        
+        		// 3. Извлекаем иконку из ресурсов EXE
+        		HICON hIcon;
+        		fixed (char* pPath = mainModulePath)
+        		{
+        			// Передаем PCWSTR (указатель на строку) и пустой HINSTANCE
+        			hIcon = PInvoke.ExtractIcon(default(HINSTANCE), new PCWSTR(pPath), 0);
+        		}
+        
+        		// 4. Проверяем, что иконка успешно извлечена
+        		if (hIcon.Value != null) {
+				    // В CsWin32 LPARAM принимает nint. Приводим void* -> nint
+				    nint iconHandle = (nint)hIcon.Value;
+				    // Устанавливаем большую и малую иконки через SendMessage
+				    PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_BIG), new LPARAM(iconHandle));
+        			PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_SMALL), new LPARAM(iconHandle));
+        		}
+        	} catch (Exception ex) {
+                Debug.WriteLine($"Failed to set icon: {ex.Message}");
+            }
+        }
 
 		private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
         {
