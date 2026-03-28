@@ -94,7 +94,7 @@
 										<ColumnDefinition Width="*" />
 										<ColumnDefinition Width="80" />
 									</Grid.ColumnDefinitions>
-									<CheckBox Grid.Column="0" />
+									<CheckBox Grid.Column="0" IsChecked="{x:Bind RuleIsActive}" />
 									<StackPanel
 										Grid.Column="1"
 										VerticalAlignment="Center"
