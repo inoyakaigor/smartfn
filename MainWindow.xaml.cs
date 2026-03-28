@@ -22,7 +22,7 @@ namespace SmartFnKeys
 {
     public sealed partial class MainWindow : Window
     {
-		// Константы Win32
+		// пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ Win32
 		private const uint WM_SETICON = 0x0080;
 		private const int ICON_SMALL = 0;
 		private const int ICON_BIG = 1;
@@ -42,9 +42,9 @@ namespace SmartFnKeys
             LoadSettings();
             //Activated += MainWindow_Activated;
 
-            // Инициализируем таймер
+            // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
             _focusTimer = new DispatcherTimer();
-            _focusTimer.Interval = TimeSpan.FromMilliseconds(50); // Проверка каждые 0.5 сек
+            _focusTimer.Interval = TimeSpan.FromMilliseconds(50); // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ 0.5 пїЅпїЅпїЅ
             _focusTimer.Tick += FocusTimer_Tick;
             _focusTimer.Start();
             Closed += (s, e) =>
@@ -63,19 +63,19 @@ namespace SmartFnKeys
         
         		string mainModulePath = Process.GetCurrentProcess().MainModule.FileName;
         
-        		// 3. Извлекаем иконку из ресурсов EXE
+        		// 3. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ EXE
         		HICON hIcon;
         		fixed (char* pPath = mainModulePath)
         		{
-        			// Передаем PCWSTR (указатель на строку) и пустой HINSTANCE
+        			// пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ PCWSTR (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ) пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ HINSTANCE
         			hIcon = PInvoke.ExtractIcon(default(HINSTANCE), new PCWSTR(pPath), 0);
         		}
         
-        		// 4. Проверяем, что иконка успешно извлечена
+        		// 4. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
         		if (hIcon.Value != null) {
-				    // В CsWin32 LPARAM принимает nint. Приводим void* -> nint
+				    // пїЅ CsWin32 LPARAM пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ nint. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ void* -> nint
 				    nint iconHandle = (nint)hIcon.Value;
-				    // Устанавливаем большую и малую иконки через SendMessage
+				    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ SendMessage
 				    PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_BIG), new LPARAM(iconHandle));
         			PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_SMALL), new LPARAM(iconHandle));
         		}
@@ -86,11 +86,11 @@ namespace SmartFnKeys
 
 		private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
         {
-            // Отписываемся, чтобы код сработал только один раз при запуске
+            // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
             Activated -= MainWindow_Activated;
 
             LoadCurrentState();
-            RefreshWindows(); // Не забываем загрузить наш список процессов
+            RefreshWindows(); // пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
         }
 
         public async void SwitchFnStatus_Click(object sender, RoutedEventArgs e)
@@ -118,7 +118,7 @@ namespace SmartFnKeys
 
         private async void LoadCurrentState()
         {
-            // Проверка: если дескриптор окна уже равен 0 (IntPtr.Zero), выходим
+            // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ 0 (IntPtr.Zero), пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
             var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
             if (hWnd == IntPtr.Zero) {
                 return;
@@ -131,7 +131,7 @@ namespace SmartFnKeys
             }
             catch (Exception ex)
             {
-                // Не логируем ошибку, если окно закрывается в процессе выполнения catch
+                // пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ catch
                 if (WinRT.Interop.WindowNative.GetWindowHandle(this) != IntPtr.Zero)
                 {
                     return;
@@ -146,18 +146,18 @@ namespace SmartFnKeys
 			//var windows = WindowsList.GetOpenWindows();
 			//string formattedJson = JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true });
 			//Debug.WriteLine(formattedJson);
-   //         Debug.WriteLine($"ДЛИНА ЛИСТА {_settings.Count}");
+   //         Debug.WriteLine($"пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ {_settings.Count}");
             WindowsListView.ItemsSource = _settings;
         }
 
         private void FocusTimer_Tick(object sender, object e)
         {
-            // 1. Получаем дескриптор активного окна
+            // 1. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
             IntPtr activeHWnd = WindowsList.GetForegroundWindow();
 
-            // 2. Используем уже имеющийся метод GetWindowText для получения заголовка
+            // 2. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ GetWindowText пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
             StringBuilder titleBuilder = new StringBuilder(256);
-            // Нам нужно сделать GetWindowText публичным в WindowsList или переиспользовать логику
+            // пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ GetWindowText пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ WindowsList пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
             WindowsList.GetWindowText(activeHWnd, titleBuilder, 256);
 
             string title = titleBuilder.ToString();
@@ -192,22 +192,28 @@ namespace SmartFnKeys
 
 		private async void AddRule(object sender, RoutedEventArgs e)
 		{
-			// Создаем экземпляр нашего списка процессов
+			// пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
 			var picker = new ProcessPickerContent();
 
-			// Создаем диалоговое окно
+			// пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
 			ContentDialog dialog = new ContentDialog
 			{
 				Title = "Add new rule",
 				Content = picker,
 				PrimaryButtonText = "Add new rule",
 				CloseButtonText = "Cancel",
-				XamlRoot = Content.XamlRoot // Важно для WinUI 3
+                MinWidth=1000,
+				XamlRoot = Content.XamlRoot,
+				FullSizeDesired = false
 			};
+
+			// пїЅпїЅпїЅ: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ WinUI 3
+			dialog.Resources["ContentDialogMaxWidth"] = 800; // пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+			//dialog.Resources["ContentDialogMaxHeight"] = 800;  // пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
 
 			var result = await dialog.ShowAsync();
 
-			// Если нажата кнопка "Добавить" и процесс выбран
+			// пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ" пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
 			if (result == ContentDialogResult.Primary && picker.SelectedProcess != null)
 			{
 				var newRule = picker.SelectedProcess;
@@ -215,7 +221,7 @@ namespace SmartFnKeys
 
 				_settings.Add(newRule);
 
-				// Обновляем отображение в главном окне
+				// пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
 				RefreshWindows();
 			}
 		}

@@ -7,8 +7,9 @@
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	mc:Ignorable="d">
 
-	<Grid MinWidth="400" MinHeight="500">
+	<Grid MinWidth="800" MinHeight="400">
 		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto" />
 			<RowDefinition Height="Auto" />
 			<RowDefinition Height="*" />
 		</Grid.RowDefinitions>
@@ -19,20 +20,75 @@
 			Header="Choose an application from list:"
 			PlaceholderText="Type name…" />
 
+		<Grid
+			Grid.Row="1"
+			Padding="12,10,12,10"
+			Background="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="200" />
+				<!--  ColumnDefinition Width="200" /  -->
+				<ColumnDefinition Width="*" />
+			</Grid.ColumnDefinitions>
+			<TextBlock
+				Grid.Column="0"
+				FontWeight="Bold"
+				Text="Process name" />
+			<TextBlock
+				Grid.Column="1"
+				Margin="10,0"
+				FontWeight="Bold"
+				Text="Window title" />
+			<!--
+				TextBlock
+				Grid.Column="2"
+				FontWeight="Bold"
+				Text="Executable path" /
+			-->
+		</Grid>
+
 		<ListView
 			x:Name="AllProcessesListView"
-			Grid.Row="1"
+			Grid.Row="2"
 			SelectionMode="Single">
 			<ListView.ItemTemplate>
 				<DataTemplate x:DataType="local:WindowInfo">
-					<StackPanel Padding="5" Orientation="Horizontal">
-						<TextBlock FontWeight="Bold" Text="{x:Bind ProcessName}" />
+					<Grid Padding="0,4">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="200" />
+							<!--  ColumnDefinition Width="200" /  -->
+							<ColumnDefinition Width="*" />
+						</Grid.ColumnDefinitions>
+
+						<StackPanel
+							Grid.Column="0"
+							VerticalAlignment="Center"
+							Orientation="Horizontal">
+							<Image
+								Width="16"
+								Height="16"
+								Margin="0,0,8,0"
+								Source="{x:Bind AppIcon}"
+								Stretch="Uniform" />
+							<TextBlock VerticalAlignment="Center" Text="{x:Bind ProcessName}" />
+						</StackPanel>
+
 						<TextBlock
-							Margin="10,0,0,0"
-							Foreground="Gray"
+							Grid.Column="1"
+							Margin="10,0"
+							VerticalAlignment="Center"
 							Text="{x:Bind Title}"
 							TextTrimming="CharacterEllipsis" />
-					</StackPanel>
+
+						<!--
+							TextBlock
+							Grid.Column="2"
+							VerticalAlignment="Center"
+							FontSize="11"
+							Foreground="Gray"
+							Text="{x:Bind FullPath}"
+							TextTrimming="CharacterEllipsis"/
+						-->
+					</Grid>
 				</DataTemplate>
 			</ListView.ItemTemplate>
 		</ListView>
