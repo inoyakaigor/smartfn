@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -180,8 +181,24 @@ namespace SmartFnKeys
 
         public void WindowsListView_ToggleChanged(object sender, RoutedEventArgs e)
         {
-            return;
-        }
+			if (sender is not ToggleSwitch toggleSwitch) return;
+
+			//if (toggleSwitch.DataContext is WindowInfo rule) {
+   //             if (toggleSwitch.IsOn)
+   //             {
+   //                 Debug.WriteLine("Is on");
+   //                 rule.IsActive = true;
+
+   //             }
+   //             else
+   //             {
+   //                 Debug.WriteLine("IS off");
+   //                 rule.IsActive = false;
+   //             }
+   //         }
+
+            Settings.SaveSettings(_settings.ToList());
+		}
 
         private async void LoadSettings() {
             var savedSettings = await Settings.LoadSettings();
@@ -225,6 +242,24 @@ namespace SmartFnKeys
 				// Обновляем отображение в главном окне
 				RefreshWindows();
 			}
+		}
+
+        private void RuleStatus_Clicked(object sender, RoutedEventArgs e)
+        {
+			if (sender is not CheckBox checkbox) return;
+
+            if (checkbox.DataContext is WindowInfo rule)
+            {
+                if (checkbox.IsChecked == true)
+                {
+                    rule.RuleIsActive = true;
+                }
+                else {
+                    rule.RuleIsActive = false;
+                }
+            }
+
+            Settings.SaveSettings(_settings.ToList());
 		}
 	}
 }

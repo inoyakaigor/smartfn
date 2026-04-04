@@ -29,7 +29,8 @@ namespace SmartFnKeys
                 {
                     w.Title,
                     w.ProcessName,
-                    w.IsActive
+                    w.IsActive,
+                    w.RuleIsActive,
                 });
 
                 string json = JsonSerializer.Serialize(settings);
@@ -61,6 +62,7 @@ namespace SmartFnKeys
                     ProcessName = s.ProcessName,
                     IsActive = s.IsActive,
                     Title = s.Title,
+                    RuleIsActive = s.RuleIsActive,
                     FullPath = string.Empty,
                     AppIcon = null
                 }).ToList();
