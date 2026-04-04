@@ -97,7 +97,7 @@
 									<CheckBox
 										Grid.Column="0"
 										Click="RuleStatus_Clicked"
-										IsChecked="{x:Bind RuleIsActive}" />
+										IsChecked="{x:Bind RuleIsActive, Mode=TwoWay}" />
 									<StackPanel
 										Grid.Column="1"
 										VerticalAlignment="Center"

@@ -11,7 +11,12 @@ namespace SmartFnKeys
 {
     class Settings
     {
-        private static string _saveDirectory = Path.Combine(
+        private static JsonSerializerOptions _JSONoptions => new JsonSerializerOptions {
+			WriteIndented = true, // Включает "красивое" форматирование
+		    Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping // Чтобы кириллица не превращалась в коды типа \u0410
+	    };
+
+	    private static string _saveDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "Igor Zviagintsev"
         );
@@ -33,7 +38,7 @@ namespace SmartFnKeys
                     w.RuleIsActive,
                 });
 
-                string json = JsonSerializer.Serialize(settings);
+				string json = JsonSerializer.Serialize(settings, _JSONoptions);
                 await File.WriteAllTextAsync(SaveFileName, json);
             }
             catch (Exception ex) {

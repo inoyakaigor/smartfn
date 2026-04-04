@@ -183,21 +183,21 @@ namespace SmartFnKeys
         {
 			if (sender is not ToggleSwitch toggleSwitch) return;
 
-			//if (toggleSwitch.DataContext is WindowInfo rule) {
-   //             if (toggleSwitch.IsOn)
-   //             {
-   //                 Debug.WriteLine("Is on");
-   //                 rule.IsActive = true;
+			if (toggleSwitch.DataContext is WindowInfo rule)
+            {
+				if (toggleSwitch.IsOn)
+				{
+					Debug.WriteLine($"Правило включено для процесса: {rule.ProcessName}");
+					rule.IsActive = true;
+				}
+				else
+				{
+					Debug.WriteLine($"Правило выключено для процесса: {rule.ProcessName}");
+					rule.IsActive = false;
+				}
+			}
 
-   //             }
-   //             else
-   //             {
-   //                 Debug.WriteLine("IS off");
-   //                 rule.IsActive = false;
-   //             }
-   //         }
-
-            Settings.SaveSettings(_settings.ToList());
+			Settings.SaveSettings(_settings.ToList());
 		}
 
         private async void LoadSettings() {
@@ -246,20 +246,26 @@ namespace SmartFnKeys
 
         private void RuleStatus_Clicked(object sender, RoutedEventArgs e)
         {
-			if (sender is not CheckBox checkbox) return;
+			var checkbox = sender as CheckBox;
+			// DataContext содержит твой объект WindowInfo для этой строки
+			var rule = checkbox.DataContext as WindowInfo;
 
-            if (checkbox.DataContext is WindowInfo rule)
+			if (rule == null)
             {
-                if (checkbox.IsChecked == true)
-                {
-                    rule.RuleIsActive = true;
-                }
-                else {
-                    rule.RuleIsActive = false;
-                }
+                return;
             }
 
-            Settings.SaveSettings(_settings.ToList());
+            if (checkbox.IsChecked == true)
+            {
+                rule.RuleIsActive = true;
+            }
+            else {
+                rule.RuleIsActive = false;
+            }
+
+                Debug.WriteLine($"Процесс {rule.ProcessName} теперь имеет статус {checkbox.IsChecked}");
+
+			Settings.SaveSettings(_settings.ToList());
 		}
 	}
 }

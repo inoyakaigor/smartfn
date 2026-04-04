@@ -7,7 +7,9 @@ namespace SmartFnKeys
     public class WindowInfo : INotifyPropertyChanged
     {
         private bool _isActive;
-        public string ProcessName { get; set; }
+        private bool _ruleIsActive;
+
+		public string ProcessName { get; set; }
         public string Title { get; set; }
         public string FullPath { get; set; }
         public bool IsActive {
@@ -18,9 +20,17 @@ namespace SmartFnKeys
             }
         } // Для состояния ToggleSwitch
         public ImageSource? AppIcon { get; set; }
-        public bool RuleIsActive { get; set; }
+        public bool RuleIsActive
+		{
+			get => _ruleIsActive;
+			set
+			{
+				_ruleIsActive = value;
+				OnPropertyChanged();
+			}
+		}
 
-        public event PropertyChangedEventHandler? PropertyChanged;
+		public event PropertyChangedEventHandler? PropertyChanged;
 
         protected void OnPropertyChanged([CallerMemberName] string? name = null) {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
