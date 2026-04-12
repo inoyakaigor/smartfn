@@ -142,8 +142,6 @@ namespace SmartFnKeys {
 				return;
 			}
 
-			//StatusRun.Text = $"Focus: {title}";
-
 			if (_previousFocusedWindow != title) {
 				_previousFnState = await _fnLock.GetCurrentState();
 
@@ -176,6 +174,9 @@ namespace SmartFnKeys {
 
 				if (rule == null) {
 					Debug.WriteLine("rule is null");
+					_ = _previousFnState == true
+						? _fnLock.Disable()
+						: _fnLock.Enable();
 					return;
 				}
 
