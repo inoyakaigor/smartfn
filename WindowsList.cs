@@ -65,7 +65,7 @@ namespace SmartFnKeys
                             ProcessName = proc.MainModule.ModuleName.ToLower(),
                             Title = title,
                             FullPath = proc.MainModule.FileName,
-                            IsActive = true,
+                            IsFnActive = true,
                             AppIcon = GetIcon(path)
                         });
                     }

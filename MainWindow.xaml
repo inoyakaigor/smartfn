@@ -97,7 +97,7 @@
 									<CheckBox
 										Grid.Column="0"
 										Click="RuleStatus_Clicked"
-										IsChecked="{x:Bind RuleIsActive, Mode=TwoWay}" />
+										IsChecked="{x:Bind IsRuleActive, Mode=TwoWay}" />
 									<StackPanel
 										Grid.Column="1"
 										VerticalAlignment="Center"
@@ -117,8 +117,8 @@
 										<TextBox
 											x:Name="WindowTitle"
 											PlaceholderText="{x:Bind Title}"
-											Text="{x:Bind Title}" />
-										<TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+											Text="{x:Bind Title, Mode=TwoWay}" />
+										<!--  TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" /  -->
 									</StackPanel>
 									<TextBlock
 										Grid.Column="3"
@@ -131,7 +131,7 @@
 										Grid.Column="4"
 										MinWidth="0"
 										HorizontalAlignment="Right"
-										IsOn="{x:Bind IsActive, Mode=TwoWay}"
+										IsOn="{x:Bind IsFnActive, Mode=TwoWay}"
 										OffContent=""
 										OnContent=""
 										Toggled="WindowsListView_ToggleChanged" />

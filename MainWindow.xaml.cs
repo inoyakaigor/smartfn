@@ -1,4 +1,4 @@
-using LenovoLegionToolkit;
+п»їusing LenovoLegionToolkit;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -21,249 +21,303 @@ using WinRT.Interop;
 
 namespace SmartFnKeys
 {
-    public sealed partial class MainWindow : Window
-    {
-		// Константы Win32
+	public sealed partial class MainWindow : Window
+	{
+		// РљРѕРЅСЃС‚Р°РЅС‚С‹ Win32
 		private const uint WM_SETICON = 0x0080;
 		private const int ICON_SMALL = 0;
 		private const int ICON_BIG = 1;
 
 		private readonly FnLockFeature _fnLock = new();
-        private DispatcherTimer _focusTimer;
-        private string _previousFocusedWindow = string.Empty;
-        List<WindowInfo> _windowFnStatuses = new List<WindowInfo>();
+		private DispatcherTimer _focusTimer;
+		private string _previousFocusedWindow = string.Empty;
+		List<WindowInfo> _windowFnStatuses = new List<WindowInfo>();
 		//List<WindowInfo> _settings = new List<WindowInfo>();
 		ObservableCollection<WindowInfo> _settings = new ObservableCollection<WindowInfo>();
 
 		public MainWindow()
-        {
-            InitializeComponent();
+		{
+			InitializeComponent();
 			SetTitleBarIcon();
 			RefreshWindows();
-            LoadSettings();
-            //Activated += MainWindow_Activated;
+			LoadSettings();
+			//Activated += MainWindow_Activated;
 
-            // Инициализируем таймер
-            _focusTimer = new DispatcherTimer();
-            _focusTimer.Interval = TimeSpan.FromMilliseconds(50); // Проверка каждые 0.5 сек
-            _focusTimer.Tick += FocusTimer_Tick;
-            _focusTimer.Start();
-            Closed += (s, e) =>
-            {
-                _focusTimer?.Stop();
-            };
-        }
+			// РРЅРёС†РёР°Р»РёР·РёСЂСѓРµРј С‚Р°Р№РјРµСЂ
+			_focusTimer = new DispatcherTimer();
+			_focusTimer.Interval = TimeSpan.FromMilliseconds(50); // РџСЂРѕРІРµСЂРєР° РєР°Р¶РґС‹Рµ 0.5 СЃРµРє
+			_focusTimer.Tick += FocusTimer_Tick;
+			_focusTimer.Start();
+			Closed += (s, e) =>
+			{
+				_focusTimer?.Stop();
+			};
+		}
 
 		[DllImport("user32.dll", CharSet = CharSet.Auto)]
 		private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
 		private unsafe void SetTitleBarIcon()
 		{
-            try { 
-        		var hWnd = (HWND)WindowNative.GetWindowHandle(this);
-        
-        		string mainModulePath = Process.GetCurrentProcess().MainModule.FileName;
-        
-        		// 3. Извлекаем иконку из ресурсов EXE
-        		HICON hIcon;
-        		fixed (char* pPath = mainModulePath)
-        		{
-        			// Передаем PCWSTR (указатель на строку) и пустой HINSTANCE
-        			hIcon = PInvoke.ExtractIcon(default, new PCWSTR(pPath), 0);
-        		}
-        
-        		// 4. Проверяем, что иконка успешно извлечена
-        		if (hIcon.Value != null) {
-				    // В CsWin32 LPARAM принимает nint. Приводим void* -> nint
-				    nint iconHandle = (nint)hIcon.Value;
-				    // Устанавливаем большую и малую иконки через SendMessage
-				    PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_BIG), new LPARAM(iconHandle));
-        			PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_SMALL), new LPARAM(iconHandle));
-        		}
-        	} catch (Exception ex) {
-                Debug.WriteLine($"Failed to set icon: {ex.Message}");
-            }
-        }
+			try { 
+				var hWnd = (HWND)WindowNative.GetWindowHandle(this);
+		
+				string mainModulePath = Process.GetCurrentProcess().MainModule.FileName;
+		
+				// 3. РР·РІР»РµРєР°РµРј РёРєРѕРЅРєСѓ РёР· СЂРµСЃСѓСЂСЃРѕРІ EXE
+				HICON hIcon;
+				fixed (char* pPath = mainModulePath)
+				{
+					// РџРµСЂРµРґР°РµРј PCWSTR (СѓРєР°Р·Р°С‚РµР»СЊ РЅР° СЃС‚СЂРѕРєСѓ) Рё РїСѓСЃС‚РѕР№ HINSTANCE
+					hIcon = PInvoke.ExtractIcon(default, new PCWSTR(pPath), 0);
+				}
+		
+				// 4. РџСЂРѕРІРµСЂСЏРµРј, С‡С‚Рѕ РёРєРѕРЅРєР° СѓСЃРїРµС€РЅРѕ РёР·РІР»РµС‡РµРЅР°
+				if (hIcon.Value != null) {
+					// Р’ CsWin32 LPARAM РїСЂРёРЅРёРјР°РµС‚ nint. РџСЂРёРІРѕРґРёРј void* -> nint
+					nint iconHandle = (nint)hIcon.Value;
+					// РЈСЃС‚Р°РЅР°РІР»РёРІР°РµРј Р±РѕР»СЊС€СѓСЋ Рё РјР°Р»СѓСЋ РёРєРѕРЅРєРё С‡РµСЂРµР· SendMessage
+					PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_BIG), new LPARAM(iconHandle));
+					PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_SMALL), new LPARAM(iconHandle));
+				}
+			} catch (Exception ex) {
+				Debug.WriteLine($"Failed to set icon: {ex.Message}");
+			}
+		}
 
 		private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
-        {
-            // Отписываемся, чтобы код сработал только один раз при запуске
-            Activated -= MainWindow_Activated;
+		{
+			// РћС‚РїРёСЃС‹РІР°РµРјСЃСЏ, С‡С‚РѕР±С‹ РєРѕРґ СЃСЂР°Р±РѕС‚Р°Р» С‚РѕР»СЊРєРѕ РѕРґРёРЅ СЂР°Р· РїСЂРё Р·Р°РїСѓСЃРєРµ
+			Activated -= MainWindow_Activated;
 
-            LoadCurrentState();
-            RefreshWindows(); // Не забываем загрузить наш список процессов
-        }
+			LoadCurrentState();
+			RefreshWindows(); // РќРµ Р·Р°Р±С‹РІР°РµРј Р·Р°РіСЂСѓР·РёС‚СЊ РЅР°С€ СЃРїРёСЃРѕРє РїСЂРѕС†РµСЃСЃРѕРІ
+		}
 
-        public async void SwitchFnStatus_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                //SwitchFnStatus.IsEnabled = false;
+		public async void SwitchFnStatus_Click(object sender, RoutedEventArgs e)
+		{
+			try
+			{
+				//SwitchFnStatus.IsEnabled = false;
 
-                await _fnLock.ToggleAsync();
+				await _fnLock.ToggleAsync();
 
-                var state = await _fnLock.GetStateAsync();
+				var state = await _fnLock.GetStateAsync();
 
-                Title = $"Current status: {state}";
-            }
-            catch (Exception ex)
-            {
-                Title = $"Error: {ex.Message}";
-            }
-            finally
-            {
-                
-               //SwitchFnStatus.IsEnabled = true;
-            }
-        }
+				Title = $"Current status: {state}";
+			}
+			catch (Exception ex)
+			{
+				Title = $"Error: {ex.Message}";
+			}
+			finally
+			{
+				
+			   //SwitchFnStatus.IsEnabled = true;
+			}
+		}
 
-        private async void LoadCurrentState()
-        {
-            // Проверка: если дескриптор окна уже равен 0 (IntPtr.Zero), выходим
-            var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-            if (hWnd == IntPtr.Zero) {
-                return;
-            }
+		private async void LoadCurrentState()
+		{
+			if (WinRT.Interop.WindowNative.GetWindowHandle(this) == IntPtr.Zero) {
+				return;
+			}
 
-            try
-            {
-                var state = await _fnLock.GetStateAsync();
-                Title = $"Smart Fn Keys | Status: {state}";
-            }
-            catch (Exception ex)
-            {
-                // Не логируем ошибку, если окно закрывается в процессе выполнения catch
-                if (WinRT.Interop.WindowNative.GetWindowHandle(this) != IntPtr.Zero)
-                {
-                    return;
-                }
+			try
+			{
+				var state = await _fnLock.GetStateAsync();
+				Title = $"Smart Fn Keys | Status: {state}";
+			}
+			catch (Exception ex)
+			{
+				// РќРµ Р»РѕРіРёСЂСѓРµРј РѕС€РёР±РєСѓ, РµСЃР»Рё РѕРєРЅРѕ Р·Р°РєСЂС‹РІР°РµС‚СЃСЏ РІ РїСЂРѕС†РµСЃСЃРµ РІС‹РїРѕР»РЅРµРЅРёСЏ catch
+				if (WinRT.Interop.WindowNative.GetWindowHandle(this) != IntPtr.Zero)
+				{
+					return;
+				}
 
-                Title = $"Smart Fn Keys | Error: {ex.Message}";
-            }
-        }
+				Title = $"Smart Fn Keys | Error: {ex.Message}";
+			}
+		}
 
-        public void RefreshWindows(object? sender = null, RoutedEventArgs? e = null)
-        {
-			//var windows = WindowsList.GetOpenWindows();
-			//string formattedJson = JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true });
-			//Debug.WriteLine(formattedJson);
-   //         Debug.WriteLine($"ДЛИНА ЛИСТА {_settings.Count}");
-            WindowsListView.ItemsSource = _settings;
-        }
+		public void RefreshWindows(object? sender = null, RoutedEventArgs? e = null)
+		{
+			WindowsListView.ItemsSource = _settings;
+		}
 
-        private void FocusTimer_Tick(object sender, object e)
-        {
-            // 1. Получаем дескриптор активного окна
-            IntPtr activeHWnd = WindowsList.GetForegroundWindow();
+		[DllImport("user32.dll")]
+		public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
-            // 2. Используем уже имеющийся метод GetWindowText для получения заголовка
-            StringBuilder titleBuilder = new StringBuilder(256);
-            // Нам нужно сделать GetWindowText публичным в WindowsList или переиспользовать логику
-            WindowsList.GetWindowText(activeHWnd, titleBuilder, 256);
+		private void FocusTimer_Tick(object sender, object e)
+		{
+			// 1. РџРѕР»СѓС‡Р°РµРј РґРµСЃРєСЂРёРїС‚РѕСЂ Р°РєС‚РёРІРЅРѕРіРѕ РѕРєРЅР°
+			IntPtr activeHWnd = WindowsList.GetForegroundWindow();
 
-            string title = titleBuilder.ToString();
+			// 2. РСЃРїРѕР»СЊР·СѓРµРј СѓР¶Рµ РёРјРµСЋС‰РёР№СЃСЏ РјРµС‚РѕРґ GetWindowText РґР»СЏ РїРѕР»СѓС‡РµРЅРёСЏ Р·Р°РіРѕР»РѕРІРєР°
+			StringBuilder titleBuilder = new StringBuilder(256);
+			// РќР°Рј РЅСѓР¶РЅРѕ СЃРґРµР»Р°С‚СЊ GetWindowText РїСѓР±Р»РёС‡РЅС‹Рј РІ WindowsList РёР»Рё РїРµСЂРµРёСЃРїРѕР»СЊР·РѕРІР°С‚СЊ Р»РѕРіРёРєСѓ
+			WindowsList.GetWindowText(activeHWnd, titleBuilder, 256);
 
-            if (string.IsNullOrEmpty(title))
-            {
-                return;
-            }
-            
-            //StatusRun.Text = $"Focus: {title}";
-            
-            if (_previousFocusedWindow != title)
-            {
-                _previousFocusedWindow = title;
-                //RefreshWindows();
-            }
+			string title = titleBuilder.ToString();
 
-            LoadCurrentState();
-        }
+			if (string.IsNullOrEmpty(title))
+			{
+				return;
+			}
+			
+			//StatusRun.Text = $"Focus: {title}";
+			
+			if (_previousFocusedWindow != title) {
+				string? processName = null;
+				GetWindowThreadProcessId(activeHWnd, out uint processId);
+				try
+				{
+					using (Process proc = Process.GetProcessById((int)processId))
+					{
+						processName = proc.MainModule?.ModuleName;
 
-        public void WindowsListView_ToggleChanged(object sender, RoutedEventArgs e)
-        {
+						string path = proc.MainModule.FileName;
+
+						/*windowList.Add(new WindowInfo
+						{
+							ProcessName = proc.MainModule.ModuleName.ToLower(),
+							Title = title,
+							FullPath = proc.MainModule.FileName,
+							IsActive = true,
+							AppIcon = GetIcon(path)
+						});*/
+					}
+				}
+				catch
+				{
+					// РРіРЅРѕСЂРёСЂСѓРµРј РїСЂРѕС†РµСЃСЃС‹, Рє РєРѕС‚РѕСЂС‹Рј РЅРµС‚ РґРѕСЃС‚СѓРїР° (СЃРёСЃС‚РµРјРЅС‹Рµ)
+				}
+
+				if (string.IsNullOrEmpty(processName))
+				{
+					Debug.WriteLine("processName is empty");
+					return;
+				}
+
+				Debug.WriteLine($"Process name is {processName}");
+				var rule = _settings.FirstOrDefault(rule => (
+					rule.ProcessName == processName.ToLowerInvariant() /*&&
+					(string.IsNullOrEmpty(rule.Title)) ||
+					rule.Title == title*/)
+				);
+
+
+				if (rule == null)
+				{
+					Debug.WriteLine("rule is null");
+					return;
+				}
+
+				
+				if (!rule.IsRuleActive)
+				{
+					Debug.WriteLine("rule is not active");
+					return;
+				}
+
+				Debug.WriteLine($"process: {rule.ProcessName} | rule is active: {rule.IsRuleActive} | Fn is active: {rule.IsFnActive}");
+
+				if (rule.IsFnActive)
+				{
+					_fnLock.Enable();
+				}
+				else {
+					_fnLock.Disable();
+				}
+
+				_previousFocusedWindow = title;
+			}
+
+			LoadCurrentState();
+		}
+
+
+		public void WindowsListView_ToggleChanged(object sender, RoutedEventArgs e)
+		{
 			if (sender is not ToggleSwitch toggleSwitch) return;
 
 			if (toggleSwitch.DataContext is WindowInfo rule)
-            {
-				if (toggleSwitch.IsOn)
-				{
-					Debug.WriteLine($"Правило включено для процесса: {rule.ProcessName}");
-					rule.IsActive = true;
-				}
-				else
-				{
-					Debug.WriteLine($"Правило выключено для процесса: {rule.ProcessName}");
-					rule.IsActive = false;
+			{
+				if (toggleSwitch.IsOn) {
+					rule.IsFnActive = true;
+				} else {
+					rule.IsFnActive = false;
 				}
 			}
 
 			Settings.SaveSettings(_settings.ToList());
 		}
 
-        private async void LoadSettings() {
-            var savedSettings = await Settings.LoadSettings();
-            _settings = new ObservableCollection<WindowInfo>(savedSettings ?? new List<WindowInfo>());
-            WindowsListView.ItemsSource = _settings;
-        }
+		private async void LoadSettings() {
+			var savedSettings = await Settings.LoadSettings();
+			_settings = new ObservableCollection<WindowInfo>(savedSettings ?? new List<WindowInfo>());
+			WindowsListView.ItemsSource = _settings;
+		}
 
 
 		private async void AddRule(object sender, RoutedEventArgs e)
 		{
-			// Создаем экземпляр нашего списка процессов
+			// РЎРѕР·РґР°РµРј СЌРєР·РµРјРїР»СЏСЂ РЅР°С€РµРіРѕ СЃРїРёСЃРєР° РїСЂРѕС†РµСЃСЃРѕРІ
 			var picker = new ProcessPickerContent();
 
-			// Создаем диалоговое окно
+			// РЎРѕР·РґР°РµРј РґРёР°Р»РѕРіРѕРІРѕРµ РѕРєРЅРѕ
 			ContentDialog dialog = new ContentDialog
 			{
 				Title = "Add new rule",
 				Content = picker,
 				PrimaryButtonText = "Add new rule",
 				CloseButtonText = "Cancel",
-                MinWidth=1000,
+				MinWidth=1000,
 				XamlRoot = Content.XamlRoot,
 				FullSizeDesired = false
 			};
 
-			// ХАК: Переопределяем встроенные ограничения размера WinUI 3
-			dialog.Resources["ContentDialogMaxWidth"] = 800; // Укажите нужную ширину
-			//dialog.Resources["ContentDialogMaxHeight"] = 800;  // Укажите нужную высоту
+			// РҐРђРљ: РџРµСЂРµРѕРїСЂРµРґРµР»СЏРµРј РІСЃС‚СЂРѕРµРЅРЅС‹Рµ РѕРіСЂР°РЅРёС‡РµРЅРёСЏ СЂР°Р·РјРµСЂР° WinUI 3
+			dialog.Resources["ContentDialogMaxWidth"] = 800; // РЈРєР°Р¶РёС‚Рµ РЅСѓР¶РЅСѓСЋ С€РёСЂРёРЅСѓ
+			//dialog.Resources["ContentDialogMaxHeight"] = 800;  // РЈРєР°Р¶РёС‚Рµ РЅСѓР¶РЅСѓСЋ РІС‹СЃРѕС‚Сѓ
 
 			var result = await dialog.ShowAsync();
 
-			// Если нажата кнопка "Добавить" и процесс выбран
+			// Р•СЃР»Рё РЅР°Р¶Р°С‚Р° РєРЅРѕРїРєР° "Р”РѕР±Р°РІРёС‚СЊ" Рё РїСЂРѕС†РµСЃСЃ РІС‹Р±СЂР°РЅ
 			if (result == ContentDialogResult.Primary && picker.SelectedProcess != null)
 			{
 				var newRule = picker.SelectedProcess;
-				newRule.IsActive = true;
-				newRule.RuleIsActive = true;
+				newRule.IsFnActive = true;
+				newRule.IsRuleActive = true;
 
 				_settings.Add(newRule);
 
-				// Обновляем отображение в главном окне
+				// РћР±РЅРѕРІР»СЏРµРј РѕС‚РѕР±СЂР°Р¶РµРЅРёРµ РІ РіР»Р°РІРЅРѕРј РѕРєРЅРµ
 				RefreshWindows();
 			}
 		}
 
-        private void RuleStatus_Clicked(object sender, RoutedEventArgs e)
-        {
+		private void RuleStatus_Clicked(object sender, RoutedEventArgs e)
+		{
 			var checkbox = sender as CheckBox;
-			// DataContext содержит твой объект WindowInfo для этой строки
+			// DataContext СЃРѕРґРµСЂР¶РёС‚ С‚РІРѕР№ РѕР±СЉРµРєС‚ WindowInfo РґР»СЏ СЌС‚РѕР№ СЃС‚СЂРѕРєРё
 			var rule = checkbox.DataContext as WindowInfo;
 
 			if (rule == null)
-            {
-                return;
-            }
+			{
+				Debug.WriteLine("Somehow rule is null");
+				return;
+			}
 
-            if (checkbox.IsChecked == true)
-            {
-                rule.RuleIsActive = true;
-            }
-            else {
-                rule.RuleIsActive = false;
-            }
+			if (checkbox.IsChecked == true)
+			{
+				rule.IsRuleActive = true;
+			}
+			else {
+				rule.IsRuleActive = false;
+			}
 
-                Debug.WriteLine($"Процесс {rule.ProcessName} теперь имеет статус {checkbox.IsChecked}");
+			Debug.WriteLine($"РџСЂР°РІРёР»Рѕ РґР»СЏ РїСЂРѕС†РµСЃСЃР° {rule.ProcessName} С‚РµРїРµСЂСЊ РёРјРµРµС‚ СЃС‚Р°С‚СѓСЃ {rule.IsRuleActive}");
 
 			Settings.SaveSettings(_settings.ToList());
 		}

@@ -34,8 +34,8 @@ namespace SmartFnKeys
                 {
                     w.Title,
                     w.ProcessName,
-                    w.IsActive,
-                    w.RuleIsActive,
+                    w.IsFnActive,
+                    w.IsRuleActive,
                 });
 
 				string json = JsonSerializer.Serialize(settings, _JSONoptions);
@@ -65,9 +65,9 @@ namespace SmartFnKeys
                 return savedSettings.Select(s => new WindowInfo
                 {
                     ProcessName = s.ProcessName,
-                    IsActive = s.IsActive,
+                    IsFnActive = s.IsFnActive,
                     Title = s.Title,
-                    RuleIsActive = s.RuleIsActive,
+                    IsRuleActive = s.IsRuleActive,
                     FullPath = string.Empty,
                     AppIcon = null
                 }).ToList();

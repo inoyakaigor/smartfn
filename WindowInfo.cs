@@ -6,26 +6,35 @@ namespace SmartFnKeys
 {
     public class WindowInfo : INotifyPropertyChanged
     {
-        private bool _isActive;
-        private bool _ruleIsActive;
+        private bool _isFnActive;
+        private bool _isRuleActive;
+        private string _title;
 
 		public string ProcessName { get; set; }
-        public string Title { get; set; }
-        public string FullPath { get; set; }
-        public bool IsActive {
-            get => _isActive;
+        public string Title
+		{
+			get => _title;
+			set
+			{
+				_title = value;
+				OnPropertyChanged();
+			}
+		}
+		public string FullPath { get; set; }
+        public bool IsFnActive {
+            get => _isFnActive;
             set {
-                _isActive = value;
+                _isFnActive = value;
                 OnPropertyChanged();
             }
         } // Для состояния ToggleSwitch
         public ImageSource? AppIcon { get; set; }
-        public bool RuleIsActive
+        public bool IsRuleActive
 		{
-			get => _ruleIsActive;
+			get => _isRuleActive;
 			set
 			{
-				_ruleIsActive = value;
+				_isRuleActive = value;
 				OnPropertyChanged();
 			}
 		}
