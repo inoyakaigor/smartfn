@@ -1,28 +1,24 @@
-﻿using LenovoLegionToolkit;
-using Microsoft.UI;
-using Microsoft.UI.Windowing;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using System;
-using System.Collections;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.Json;
+
+using LenovoLegionToolkit;
+
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
+
 using WinRT.Interop;
 
-namespace SmartFnKeys
-{
-	public sealed partial class MainWindow : Window
-	{
+namespace SmartFnKeys {
+	public sealed partial class MainWindow : Window {
 		// Константы Win32
 		private const uint WM_SETICON = 0x0080;
 		private const int ICON_SMALL = 0;
@@ -31,12 +27,11 @@ namespace SmartFnKeys
 		private readonly FnLockFeature _fnLock = new();
 		private DispatcherTimer _focusTimer;
 		private string _previousFocusedWindow = string.Empty;
+		private bool _previousFnState = false;
 		List<WindowInfo> _windowFnStatuses = new List<WindowInfo>();
-		//List<WindowInfo> _settings = new List<WindowInfo>();
 		ObservableCollection<WindowInfo> _settings = new ObservableCollection<WindowInfo>();
 
-		public MainWindow()
-		{
+		public MainWindow() {
 			InitializeComponent();
 			SetTitleBarIcon();
 			RefreshWindows();
@@ -48,8 +43,7 @@ namespace SmartFnKeys
 			_focusTimer.Interval = TimeSpan.FromMilliseconds(50); // Проверка каждые 0.5 сек
 			_focusTimer.Tick += FocusTimer_Tick;
 			_focusTimer.Start();
-			Closed += (s, e) =>
-			{
+			Closed += (s, e) => {
 				_focusTimer?.Stop();
 			};
 		}
@@ -57,21 +51,19 @@ namespace SmartFnKeys
 		[DllImport("user32.dll", CharSet = CharSet.Auto)]
 		private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
-		private unsafe void SetTitleBarIcon()
-		{
-			try { 
+		private unsafe void SetTitleBarIcon() {
+			try {
 				var hWnd = (HWND)WindowNative.GetWindowHandle(this);
-		
+
 				string mainModulePath = Process.GetCurrentProcess().MainModule.FileName;
-		
+
 				// 3. Извлекаем иконку из ресурсов EXE
 				HICON hIcon;
-				fixed (char* pPath = mainModulePath)
-				{
+				fixed (char* pPath = mainModulePath) {
 					// Передаем PCWSTR (указатель на строку) и пустой HINSTANCE
 					hIcon = PInvoke.ExtractIcon(default, new PCWSTR(pPath), 0);
 				}
-		
+
 				// 4. Проверяем, что иконка успешно извлечена
 				if (hIcon.Value != null) {
 					// В CsWin32 LPARAM принимает nint. Приводим void* -> nint
@@ -85,8 +77,7 @@ namespace SmartFnKeys
 			}
 		}
 
-		private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
-		{
+		private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args) {
 			// Отписываемся, чтобы код сработал только один раз при запуске
 			Activated -= MainWindow_Activated;
 
@@ -94,10 +85,8 @@ namespace SmartFnKeys
 			RefreshWindows(); // Не забываем загрузить наш список процессов
 		}
 
-		public async void SwitchFnStatus_Click(object sender, RoutedEventArgs e)
-		{
-			try
-			{
+		public async void SwitchFnStatus_Click(object sender, RoutedEventArgs e) {
+			try {
 				//SwitchFnStatus.IsEnabled = false;
 
 				await _fnLock.ToggleAsync();
@@ -105,34 +94,25 @@ namespace SmartFnKeys
 				var state = await _fnLock.GetStateAsync();
 
 				Title = $"Current status: {state}";
-			}
-			catch (Exception ex)
-			{
+			} catch (Exception ex) {
 				Title = $"Error: {ex.Message}";
-			}
-			finally
-			{
-				
-			   //SwitchFnStatus.IsEnabled = true;
+			} finally {
+
+				//SwitchFnStatus.IsEnabled = true;
 			}
 		}
 
-		private async void LoadCurrentState()
-		{
+		private async void LoadCurrentState() {
 			if (WinRT.Interop.WindowNative.GetWindowHandle(this) == IntPtr.Zero) {
 				return;
 			}
 
-			try
-			{
+			try {
 				var state = await _fnLock.GetStateAsync();
 				Title = $"Smart Fn Keys | Status: {state}";
-			}
-			catch (Exception ex)
-			{
+			} catch (Exception ex) {
 				// Не логируем ошибку, если окно закрывается в процессе выполнения catch
-				if (WinRT.Interop.WindowNative.GetWindowHandle(this) != IntPtr.Zero)
-				{
+				if (WinRT.Interop.WindowNative.GetWindowHandle(this) != IntPtr.Zero) {
 					return;
 				}
 
@@ -140,16 +120,14 @@ namespace SmartFnKeys
 			}
 		}
 
-		public void RefreshWindows(object? sender = null, RoutedEventArgs? e = null)
-		{
+		public void RefreshWindows(object? sender = null, RoutedEventArgs? e = null) {
 			WindowsListView.ItemsSource = _settings;
 		}
 
 		[DllImport("user32.dll")]
 		public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
-		private void FocusTimer_Tick(object sender, object e)
-		{
+		private async void FocusTimer_Tick(object sender, object e) {
 			// 1. Получаем дескриптор активного окна
 			IntPtr activeHWnd = WindowsList.GetForegroundWindow();
 
@@ -160,41 +138,30 @@ namespace SmartFnKeys
 
 			string title = titleBuilder.ToString();
 
-			if (string.IsNullOrEmpty(title))
-			{
+			if (string.IsNullOrEmpty(title)) {
 				return;
 			}
-			
+
 			//StatusRun.Text = $"Focus: {title}";
-			
+
 			if (_previousFocusedWindow != title) {
+				_previousFnState = await _fnLock.GetCurrentState();
+
 				string? processName = null;
+
 				GetWindowThreadProcessId(activeHWnd, out uint processId);
-				try
-				{
-					using (Process proc = Process.GetProcessById((int)processId))
-					{
+
+				try {
+					using (Process proc = Process.GetProcessById((int)processId)) {
 						processName = proc.MainModule?.ModuleName;
 
 						string path = proc.MainModule.FileName;
-
-						/*windowList.Add(new WindowInfo
-						{
-							ProcessName = proc.MainModule.ModuleName.ToLower(),
-							Title = title,
-							FullPath = proc.MainModule.FileName,
-							IsActive = true,
-							AppIcon = GetIcon(path)
-						});*/
 					}
-				}
-				catch
-				{
+				} catch {
 					// Игнорируем процессы, к которым нет доступа (системные)
 				}
 
-				if (string.IsNullOrEmpty(processName))
-				{
+				if (string.IsNullOrEmpty(processName)) {
 					Debug.WriteLine("processName is empty");
 					return;
 				}
@@ -207,26 +174,22 @@ namespace SmartFnKeys
 				);
 
 
-				if (rule == null)
-				{
+				if (rule == null) {
 					Debug.WriteLine("rule is null");
 					return;
 				}
 
-				
-				if (!rule.IsRuleActive)
-				{
+
+				if (!rule.IsRuleActive) {
 					Debug.WriteLine("rule is not active");
 					return;
 				}
 
 				Debug.WriteLine($"process: {rule.ProcessName} | rule is active: {rule.IsRuleActive} | Fn is active: {rule.IsFnActive}");
 
-				if (rule.IsFnActive)
-				{
+				if (rule.IsFnActive) {
 					_fnLock.Enable();
-				}
-				else {
+				} else {
 					_fnLock.Disable();
 				}
 
@@ -237,12 +200,11 @@ namespace SmartFnKeys
 		}
 
 
-		public void WindowsListView_ToggleChanged(object sender, RoutedEventArgs e)
-		{
-			if (sender is not ToggleSwitch toggleSwitch) return;
+		public void WindowsListView_ToggleChanged(object sender, RoutedEventArgs e) {
+			if (sender is not ToggleSwitch toggleSwitch)
+				return;
 
-			if (toggleSwitch.DataContext is WindowInfo rule)
-			{
+			if (toggleSwitch.DataContext is WindowInfo rule) {
 				if (toggleSwitch.IsOn) {
 					rule.IsFnActive = true;
 				} else {
@@ -260,32 +222,29 @@ namespace SmartFnKeys
 		}
 
 
-		private async void AddRule(object sender, RoutedEventArgs e)
-		{
+		private async void AddRule(object sender, RoutedEventArgs e) {
 			// Создаем экземпляр нашего списка процессов
 			var picker = new ProcessPickerContent();
 
 			// Создаем диалоговое окно
-			ContentDialog dialog = new ContentDialog
-			{
+			ContentDialog dialog = new ContentDialog {
 				Title = "Add new rule",
 				Content = picker,
 				PrimaryButtonText = "Add new rule",
 				CloseButtonText = "Cancel",
-				MinWidth=1000,
+				MinWidth = 1000,
 				XamlRoot = Content.XamlRoot,
 				FullSizeDesired = false
 			};
 
 			// ХАК: Переопределяем встроенные ограничения размера WinUI 3
 			dialog.Resources["ContentDialogMaxWidth"] = 800; // Укажите нужную ширину
-			//dialog.Resources["ContentDialogMaxHeight"] = 800;  // Укажите нужную высоту
+															 //dialog.Resources["ContentDialogMaxHeight"] = 800;  // Укажите нужную высоту
 
 			var result = await dialog.ShowAsync();
 
 			// Если нажата кнопка "Добавить" и процесс выбран
-			if (result == ContentDialogResult.Primary && picker.SelectedProcess != null)
-			{
+			if (result == ContentDialogResult.Primary && picker.SelectedProcess != null) {
 				var newRule = picker.SelectedProcess;
 				newRule.IsFnActive = true;
 				newRule.IsRuleActive = true;
@@ -297,23 +256,19 @@ namespace SmartFnKeys
 			}
 		}
 
-		private void RuleStatus_Clicked(object sender, RoutedEventArgs e)
-		{
+		private void RuleStatus_Clicked(object sender, RoutedEventArgs e) {
 			var checkbox = sender as CheckBox;
 			// DataContext содержит твой объект WindowInfo для этой строки
 			var rule = checkbox.DataContext as WindowInfo;
 
-			if (rule == null)
-			{
+			if (rule == null) {
 				Debug.WriteLine("Somehow rule is null");
 				return;
 			}
 
-			if (checkbox.IsChecked == true)
-			{
+			if (checkbox.IsChecked == true) {
 				rule.IsRuleActive = true;
-			}
-			else {
+			} else {
 				rule.IsRuleActive = false;
 			}
 

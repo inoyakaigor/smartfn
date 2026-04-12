@@ -46,6 +46,11 @@ public class FnLockFeature() : AbstractDriverFeature<FnLockState>(Drivers.GetEne
         await SetStateAsync(next).ConfigureAwait(false);
 	}
 
+    public async Task<bool> GetCurrentState() {
+        var current = await GetStateAsync().ConfigureAwait(false);
+        return current == FnLockState.On;
+    }
+
 	public async Task Enable()
 	{
 		await SetStateAsync(FnLockState.On).ConfigureAwait(false);
