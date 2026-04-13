@@ -143,7 +143,7 @@ namespace SmartFnKeys {
 			}
 
 			if (_previousFocusedWindow != title) {
-				_previousFnState = await _fnLock.GetCurrentState();
+				bool currentState = await _fnLock.GetCurrentState();
 
 				string? processName = null;
 
@@ -174,9 +174,16 @@ namespace SmartFnKeys {
 
 				if (rule == null) {
 					Debug.WriteLine("rule is null");
-					_ = _previousFnState == true
-						? _fnLock.Disable()
-						: _fnLock.Enable();
+					if (_previousFnState == currentState) {
+						return;
+					}
+
+					if (_previousFnState == true) {
+						_fnLock.Disable();
+					} else { 
+						_fnLock.Enable();
+					}
+
 					return;
 				}
 
@@ -195,6 +202,7 @@ namespace SmartFnKeys {
 				}
 
 				_previousFocusedWindow = title;
+				_previousFnState = currentState;
 			}
 
 			LoadCurrentState();
