@@ -10,6 +10,7 @@ using LenovoLegionToolkit;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Dispatching;
 
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -73,7 +74,7 @@ namespace SmartFnKeys {
 					PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_SMALL), new LPARAM(iconHandle));
 				}
 			} catch (Exception ex) {
-				Debug.WriteLine($"Failed to set icon: {ex.Message}");
+				WriteLog($"Failed to set icon: {ex.Message}");
 			}
 		}
 
@@ -139,11 +140,18 @@ namespace SmartFnKeys {
 			string title = titleBuilder.ToString();
 
 			if (string.IsNullOrEmpty(title)) {
+				if (_previousFnState) {
+					await _fnLock.Enable();
+				} else {
+					await _fnLock.Disable();
+				}
 				return;
 			}
 
 			if (_previousFocusedWindow != title) {
 				bool currentState = await _fnLock.GetCurrentState();
+				WriteLog("\n==========\n");
+				WriteLog($"Window changed {_previousFocusedWindow} → {title}; Previous state {currentState}");
 
 				string? processName = null;
 
@@ -160,28 +168,28 @@ namespace SmartFnKeys {
 				}
 
 				if (string.IsNullOrEmpty(processName)) {
-					Debug.WriteLine("processName is empty");
+					WriteLog("processName is empty");
 					return;
 				}
 
-				Debug.WriteLine($"Process name is {processName}");
+				WriteLog($"Process name is {processName}");
 				var rule = _settings.FirstOrDefault(rule => (
-					rule.ProcessName == processName.ToLowerInvariant() /*&&
+					rule.ProcessName == processName.ToLowerInvariant() &&
 					(string.IsNullOrEmpty(rule.Title)) ||
-					rule.Title == title*/)
+					rule.Title == title)
 				);
 
 
 				if (rule == null) {
-					Debug.WriteLine("rule is null");
+					WriteLog("rule is null");
 					if (_previousFnState == currentState) {
 						return;
 					}
 
 					if (_previousFnState == true) {
-						_fnLock.Disable();
+						await _fnLock.Disable();
 					} else { 
-						_fnLock.Enable();
+						await _fnLock.Enable();
 					}
 
 					return;
@@ -189,16 +197,16 @@ namespace SmartFnKeys {
 
 
 				if (!rule.IsRuleActive) {
-					Debug.WriteLine("rule is not active");
+					WriteLog("rule is not active");
 					return;
 				}
 
-				Debug.WriteLine($"process: {rule.ProcessName} | rule is active: {rule.IsRuleActive} | Fn is active: {rule.IsFnActive}");
+				WriteLog($"process: {rule.ProcessName} | rule is active: {rule.IsRuleActive} | Fn is active: {rule.IsFnActive}");
 
 				if (rule.IsFnActive) {
-					_fnLock.Enable();
+					await _fnLock.Enable();
 				} else {
-					_fnLock.Disable();
+					await _fnLock.Disable();
 				}
 
 				_previousFocusedWindow = title;
@@ -271,7 +279,7 @@ namespace SmartFnKeys {
 			var rule = checkbox.DataContext as WindowInfo;
 
 			if (rule == null) {
-				Debug.WriteLine("Somehow rule is null");
+				WriteLog("Somehow rule is null");
 				return;
 			}
 
@@ -281,9 +289,37 @@ namespace SmartFnKeys {
 				rule.IsRuleActive = false;
 			}
 
-			Debug.WriteLine($"Правило для процесса {rule.ProcessName} теперь имеет статус {rule.IsRuleActive}");
+			WriteLog($"Правило для процесса {rule.ProcessName} теперь имеет статус {rule.IsRuleActive}");
 
 			Settings.SaveSettings(_settings.ToList());
+		}
+
+		//public void WriteLog(string message) {
+		//	DispatcherQueue.TryEnqueue(() => {
+		//		Logs.Text += ($"[{DateTime.Now:HH:mm:ss}] {message}\r\n");
+
+		//		// Перемещает "каретку" (курсор) в конец текста
+		//		Logs.SelectionStart = Logs.Text.Length;
+		//	});
+		//}
+
+		public ObservableCollection<string> LogLines { get; set; } = new ObservableCollection<string>();
+
+		public void WriteLog(string message) {
+			DispatcherQueue.TryEnqueue(() =>
+			{
+				// 2. Формируем строку лога
+				string logEntry = $"[{DateTime.Now:HH:mm:ss}] {message}";
+
+				// 3. Добавляем в коллекцию (ListView обновится автоматически)
+				LogLines.Add(logEntry);
+
+				// 4. Реализация автоскролла к последней строке
+				// Проверяем, что в коллекции есть элементы, и скроллим к последнему
+				if (LogLines.Count > 0) {
+					LogsListView.ScrollIntoView(LogLines[LogLines.Count - 1]);
+				}
+			});
 		}
 	}
 }

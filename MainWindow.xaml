@@ -14,8 +14,35 @@
 	</Window.SystemBackdrop>
 
 	<Grid x:Name="ShadowCastGrid" Padding="10,-5">
-		<TabView CanReorderTabs="False">
-			<TabViewItem Header="Процессы" IsClosable="False">
+		<TabView VerticalAlignment="Stretch" CanReorderTabs="False">
+			<TabViewItem Header="Logs">
+				<Grid Padding="0,0,0,10">
+					<ListView
+						x:Name="LogsListView"
+						ItemsSource="{x:Bind LogLines}"
+						SelectionMode="None">
+
+						<ListView.ItemContainerStyle>
+							<Style TargetType="ListViewItem">
+								<Setter Property="MinHeight" Value="0" />
+								<Setter Property="Padding" Value="5,1,5,1" />
+							</Style>
+						</ListView.ItemContainerStyle>
+
+						<ListView.ItemTemplate>
+							<DataTemplate>
+								<TextBlock
+									FontFamily="Consolas"
+									FontSize="14"
+									IsTextSelectionEnabled="True"
+									Text="{Binding}"
+									TextWrapping="Wrap" />
+							</DataTemplate>
+						</ListView.ItemTemplate>
+					</ListView>
+				</Grid>
+			</TabViewItem>
+			<TabViewItem Header="Rules" IsClosable="False">
 				<TabViewItem.IconSource>
 					<SymbolIconSource Symbol="AllApps" />
 				</TabViewItem.IconSource>
