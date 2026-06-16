@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -38,8 +39,9 @@ namespace SmartFnKeys {
 		private static WinEventDelegate _delegate;
 		private static IntPtr _hookHandle;
 
-		private string _previousFocusedWindow = string.Empty;
-		private bool _previousFnState = false;
+		private IntPtr _previousFocusedWindow = IntPtr.Zero;
+		private string _previousFocusedTitle = "Unknown"; // Добавь это поле в начало класса
+		//private bool _previousFnState = false;
 		List<WindowInfo> _windowFnStatuses = new List<WindowInfo>();
 		ObservableCollection<WindowInfo> _settings = new ObservableCollection<WindowInfo>();
 		public ObservableCollection<string> LogLines { get; set; } = new ObservableCollection<string>();
@@ -56,7 +58,8 @@ namespace SmartFnKeys {
 			"Button",                  // Кнопка "Пуск" (в некоторых версиях Windows имеет свой хэндл)
 			"MultitaskingViewFrame",      // Интерфейс "Представление задач" (Task View / Alt+Tab в Win 10/11)
 			"TaskSwitcherWnd",            // Классический старый Alt+Tab контейнер
-			"DirectUIHWND"                // Иногда используется в старых системных диалогах
+			"DirectUIHWND",                // Иногда используется в старых системных диалогах
+"NotifyIconOverflowWindow"  // окошко трея со всеми иконками
 		};
 
 		public MainWindow() {
@@ -157,7 +160,6 @@ namespace SmartFnKeys {
 		public void StartListening() {
 			_delegate = new WinEventDelegate(WinEventProc);
 
-			// Регистрируем хук на диапазон событий от MINIMIZESTART до MINIMIZEEND
 			_hookHandle = SetWinEventHook(
 				EVENT_SYSTEM_FOREGROUND,
 				EVENT_SYSTEM_FOREGROUND,
@@ -190,7 +192,7 @@ namespace SmartFnKeys {
 		[DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
 		private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
 
-		private void WinEventProc(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime) {
+		private void WinEventProc(IntPtr hWinEventHook, uint eventType, IntPtr hWnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime) {
 			// idObject == 0 означает, что событие произошло с самим окном, а не с его элементами
 			if (idObject != 0) {
 				return;
@@ -199,48 +201,25 @@ namespace SmartFnKeys {
 			// Получаем хэндл главного окна вашего приложения (WinRT / WinUI 3 способ)
 			IntPtr myWindowHandle = WinRT.Interop.WindowNative.GetWindowHandle(this);
 
-			if (hwnd == myWindowHandle) {
+			if (hWnd == myWindowHandle) {
 				// Пользователь переключился на окно вашей утилиты. Игнорируем.
-				return;
-			}
-
-			// 2. Узнаем класс окна через Win32 API
-			StringBuilder classBuilder = new StringBuilder(256);
-			GetClassName(hwnd, classBuilder, classBuilder.Capacity);
-			string className = classBuilder.ToString();
-
-			// ФИЛЬТР 1: Если класс системный — мгновенно выходим, не тратя ресурсы на заголовки и процессы
-			if (SystemWindowClasses.Contains(className)) {
-				WriteLog($"[Пропущено] Системный класс: {className}"); // Раскомментируйте для отладки
+				WriteLog($"[Пропущено] Собственное окно");
 				return;
 			}
 
 			// 3. Получаем заголовок окна
-			StringBuilder titleBuilder = new StringBuilder(256);
-			WindowsList.GetWindowText(hwnd, titleBuilder, 256);
-			string title = titleBuilder.ToString();
-
-			// Фильтр А: Если заголовок пустой — пропускаем (это панель задач, обои, скрытые окна)
-			if (string.IsNullOrWhiteSpace(title)) {
-				return;
-			}
-
-			// Фильтр В: Исключаем другие системные интерфейсы Windows 10/11
-			string? processName = GetProcessNameByHWnd(hwnd);
-			if (processName.Equals("StartMenuExperienceHost.exe", StringComparison.OrdinalIgnoreCase) ||
-				processName.Equals("SearchHost.exe", StringComparison.OrdinalIgnoreCase) ||
-				processName.Equals("ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase)) {
-				return;
-			}
+			//StringBuilder titleBuilder = new StringBuilder(256);
+			//WindowsList.GetWindowText(hWnd, titleBuilder, 256);
+			//string title = titleBuilder.ToString();
 
 			if (eventType == EVENT_SYSTEM_FOREGROUND) {
-				WriteLog($"Окно {title} в фокусе. Хэндл: {hwnd}");
-				ProcessWindows();
+				//WriteLog($"Окно {title} в фокусе. Хэндл: {hWnd}");
+				ProcessWindows(hWnd);
 			} else if (eventType == EVENT_SYSTEM_MINIMIZESTART) {
-				WriteLog($"Окно {title} сворачивается. Хэндл: {hwnd}");
+				//WriteLog($"Окно {title} сворачивается. Хэндл: {hWnd}");
 				// Здесь можно вызвать вашу логику SmartFn
 			} else if (eventType == EVENT_SYSTEM_MINIMIZEEND) {
-				WriteLog($"Окно {title} разворачивается. Хэндл: {hwnd}");
+				//WriteLog($"Окно {title} разворачивается. Хэндл: {hWnd}");
 				// Здесь можно вызвать вашу логику SmartFn
 			}
 		}
@@ -252,34 +231,67 @@ namespace SmartFnKeys {
 		[DllImport("user32.dll")]
 		private static extern bool UnhookWinEvent(IntPtr hWinEventHook);
 
-		private async void ProcessWindows() {
-			// 1. Получаем дескриптор активного окна
-			IntPtr activeHWnd = WindowsList.GetForegroundWindow();
-
+		private async void ProcessWindows(IntPtr hWnd) {
 			// 2. Используем уже имеющийся метод GetWindowText для получения заголовка
 			StringBuilder titleBuilder = new StringBuilder(256);
 			// Нам нужно сделать GetWindowText публичным в WindowsList или переиспользовать логику
-			WindowsList.GetWindowText(activeHWnd, titleBuilder, 256);
-
+			WindowsList.GetWindowText(hWnd, titleBuilder, 256);
 			string title = titleBuilder.ToString();
 
-			if (string.IsNullOrEmpty(title)) {
-				if (_previousFnState) {
-					await _fnLock.Enable();
-				} else {
-					await _fnLock.Disable();
-				}
+			if (_previousFocusedWindow == hWnd) {
+				WriteLog($"Тоже самое окно {title}");
 				return;
 			}
 
-			if (_previousFocusedWindow != title) {
+			_previousFocusedWindow = hWnd;
+
+			// 2. Узнаем класс окна через Win32 API
+			StringBuilder classBuilder = new StringBuilder(256);
+			GetClassName(hWnd, classBuilder, classBuilder.Capacity);
+			string className = classBuilder.ToString();
+
+			// ФИЛЬТР 1: Если класс системный — мгновенно выходим, не тратя ресурсы на заголовки и процессы
+			if (SystemWindowClasses.Contains(className)) {
+				WriteLog($"[Выключено] Системный класс: {className}"); // Раскомментируйте для отладки
+				await _fnLock.Disable();
+				//_previousFocusedWindow = hWnd;
+				return;
+			}
+
+			// Фильтр В: Исключаем другие системные интерфейсы Windows 10/11
+			string? processName = GetProcessNameByHWnd(hWnd);
+
+			if (processName == null) {
+				WriteLog($"[Выключено] processName is null: {processName}"); // Раскомментируйте для отладки
+					await _fnLock.Disable();
+				//_previousFocusedWindow = hWnd;
+				return;
+			}
+
+			if (processName.Equals("StartMenuExperienceHost.exe", StringComparison.OrdinalIgnoreCase) ||
+				processName.Equals("SearchHost.exe", StringComparison.OrdinalIgnoreCase) ||
+				processName.Equals("ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase)) {
+				WriteLog($"[Выключено] Системный exe: {processName}"); // Раскомментируйте для отладки
+				await _fnLock.Disable();
+			}
+
+
+
 				bool currentState = await _fnLock.GetCurrentState();
 				WriteLog("\n==========\n");
-				WriteLog($"Window changed {_previousFocusedWindow} → {title}; Previous state {currentState}");
 
-				string? processName = null;
+			// Внутри ProcessWindows после всех проверок:
+			string titleShort = title.Trim();
+			titleShort = titleShort.Length > 40 ? titleShort[..40] : titleShort;
 
-				GetWindowThreadProcessId(activeHWnd, out uint processId);
+			WriteLog($"\n[Смена фокуса] {processName} | Окно: {_previousFocusedTitle} → {titleShort}; Текущий стейт {currentState}");
+
+			// Обновляем глобальные переменные для следующего кадра
+			_previousFocusedWindow = hWnd;
+			_previousFocusedTitle = titleShort;
+
+
+			GetWindowThreadProcessId(hWnd, out uint processId);
 
 				try {
 					using (Process proc = Process.GetProcessById((int)processId)) {
@@ -291,41 +303,29 @@ namespace SmartFnKeys {
 					// Игнорируем процессы, к которым нет доступа (системные)
 				}
 
-				if (string.IsNullOrEmpty(processName)) {
-					WriteLog("processName is empty");
-					return;
-				}
-
-				WriteLog($"Process name is {processName}");
-				var rule = _settings.FirstOrDefault(rule => (
-					rule.ProcessName == processName.ToLowerInvariant() &&
-					(string.IsNullOrEmpty(rule.Title)) ||
-					rule.Title == title)
+			WriteLog($"Process name is {processName}");
+			var rule = _settings.FirstOrDefault(r =>
+				r.ProcessName.Equals(processName, StringComparison.OrdinalIgnoreCase) &&
+				(string.IsNullOrEmpty(r.Title) || r.Title.Equals(title, StringComparison.OrdinalIgnoreCase))
 				);
 
 
 				if (rule == null) {
-					WriteLog("rule is null");
-					if (_previousFnState == currentState) {
-						return;
-					}
+				WriteLog($"Правило для {processName} не найдено -> Отключаем Fn");
+				await _fnLock.Disable();
 
-					if (_previousFnState == true) {
-						await _fnLock.Disable();
-					} else {
-						await _fnLock.Enable();
-					}
+				//_previousFocusedWindow = hWnd;
 
 					return;
 				}
 
 
 				if (!rule.IsRuleActive) {
-					WriteLog("rule is not active");
+				WriteLog($"Автоматика для {rule.ProcessName} отключена пользователем (IsActive == false)");//_previousFocusedWindow = hWnd;
 					return;
 				}
 
-				WriteLog($"process: {rule.ProcessName} | rule is active: {rule.IsRuleActive} | Fn is active: {rule.IsFnActive}");
+			WriteLog($"For process: {rule.ProcessName} | rule is active: {rule.IsRuleActive} | Fn is active: {rule.IsFnActive}");
 
 				if (rule.IsFnActive) {
 					await _fnLock.Enable();
@@ -333,9 +333,7 @@ namespace SmartFnKeys {
 					await _fnLock.Disable();
 				}
 
-				_previousFocusedWindow = title;
-				_previousFnState = currentState;
-			}
+			//_previousFocusedWindow = hWnd;
 
 			LoadCurrentState();
 		}
