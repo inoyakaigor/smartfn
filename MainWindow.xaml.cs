@@ -345,6 +345,7 @@ namespace SmartFnKeys {
 
 			if (processName.Equals("StartMenuExperienceHost.exe", StringComparison.OrdinalIgnoreCase) ||
 				processName.Equals("SearchHost.exe", StringComparison.OrdinalIgnoreCase) ||
+				processName.Equals("UserSSCtrl.exe", StringComparison.OrdinalIgnoreCase) ||
 				processName.Equals("ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase)) {
 				WriteLog($"[Выключено] Системный exe: {processName}"); // Раскомментируйте для отладки
 				await _fnLock.Disable();
