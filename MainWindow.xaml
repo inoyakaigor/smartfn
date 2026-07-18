@@ -82,10 +82,7 @@
 						<RowDefinition Height="Auto" />
 						<RowDefinition Height="*" />
 					</Grid.RowDefinitions>
-					<Grid
-						Grid.Row="1"
-						Padding="12,10,12,10"
-						Background="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}">
+					<Grid Grid.Row="1" Padding="12,10,12,10">
 						<Grid.ColumnDefinitions>
 							<ColumnDefinition Width="50" />
 							<ColumnDefinition Width="150" />
