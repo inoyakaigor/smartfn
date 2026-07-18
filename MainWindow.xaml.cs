@@ -353,7 +353,6 @@ namespace SmartFnKeys {
 			}
 
 			bool currentState = await _fnLock.GetCurrentState();
-			WriteLog("\n==========\n");
 
 			// Внутри ProcessWindows после всех проверок:
 			string titleShort = title.Trim();
@@ -378,12 +377,17 @@ namespace SmartFnKeys {
 				// Игнорируем процессы, к которым нет доступа (системные)
 			}
 
-			WriteLog($"Process name is {processName}");
-			var rule = _settings.FirstOrDefault(r =>
-				r.ProcessName.Equals(processName, StringComparison.OrdinalIgnoreCase) &&
-				(string.IsNullOrEmpty(r.Title) || r.Title.Equals(title, StringComparison.OrdinalIgnoreCase))
-			);
+			// 1. Фильтруем настройки только по имени процесса
+			var rulesForProcess = _settings
+				.Where(r => r.ProcessName.Equals(processName, StringComparison.OrdinalIgnoreCase))
+				.ToList();
 
+			// 2. Сначала ищем правило, у которого Title является частью заголовка окна (title)
+			var rule = rulesForProcess.FirstOrDefault(r =>
+						   !string.IsNullOrWhiteSpace(r.Title) &&
+						   title.Contains(r.Title, StringComparison.OrdinalIgnoreCase))
+					   // 3. Если такое специфичное правило не найдено, берем дефолтное (с пустым Title)
+					   ?? rulesForProcess.FirstOrDefault(r => string.IsNullOrWhiteSpace(r.Title));
 
 			if (rule == null) {
 				WriteLog($"Правило для {processName} не найдено -> Отключаем Fn");
