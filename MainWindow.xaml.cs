@@ -349,9 +349,8 @@ namespace SmartFnKeys {
 				processName.Equals("ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase)) {
 				WriteLog($"[Выключено] Системный exe: {processName}"); // Раскомментируйте для отладки
 				await _fnLock.Disable();
+				return;
 			}
-
-
 
 			bool currentState = await _fnLock.GetCurrentState();
 			WriteLog("\n==========\n");
