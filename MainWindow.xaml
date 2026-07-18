@@ -6,6 +6,7 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:local="using:SmartFnKeys"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:tb="using:H.NotifyIcon"
 	Title="Smart Fn Keys for Lenovo"
 	mc:Ignorable="d">
 
@@ -14,6 +15,34 @@
 	</Window.SystemBackdrop>
 
 	<Grid x:Name="ShadowCastGrid" Padding="10,-5">
+		<tb:TaskbarIcon
+			x:Name="MyTrayIcon"
+			LeftClickCommand="{x:Bind TrayIconCommand}"
+			ToolTipText="Smart Fn Keys запущен в фоне">
+			<tb:TaskbarIcon.ContextFlyout>
+				<MenuFlyout>
+					<MenuFlyoutItem Command="{x:Bind MenuOpenCommand}" Text="Show window">
+						<MenuFlyoutItem.KeyboardAccelerators>
+							<KeyboardAccelerator Key="O" Modifiers="Control" />
+						</MenuFlyoutItem.KeyboardAccelerators>
+					</MenuFlyoutItem>
+
+					<MenuFlyoutItem Command="{x:Bind MenuHideCommand}" Text="Hide window">
+						<MenuFlyoutItem.KeyboardAccelerators>
+							<KeyboardAccelerator Key="H" Modifiers="Control" />
+						</MenuFlyoutItem.KeyboardAccelerators>
+					</MenuFlyoutItem>
+
+					<MenuFlyoutSeparator />
+
+					<MenuFlyoutItem Command="{x:Bind MenuExitCommand}" Text="Exit">
+						<MenuFlyoutItem.KeyboardAccelerators>
+							<KeyboardAccelerator Key="E" Modifiers="Control" />
+						</MenuFlyoutItem.KeyboardAccelerators>
+					</MenuFlyoutItem>
+				</MenuFlyout>
+			</tb:TaskbarIcon.ContextFlyout>
+		</tb:TaskbarIcon>
 		<TabView VerticalAlignment="Stretch" CanReorderTabs="False">
 			<TabViewItem Header="Logs">
 				<Grid Padding="0,0,0,10">

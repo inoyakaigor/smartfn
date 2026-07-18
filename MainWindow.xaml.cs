@@ -3,9 +3,13 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Windows.Input;
+
+using H.NotifyIcon;
 
 using LenovoLegionToolkit;
 
@@ -59,10 +63,77 @@ namespace SmartFnKeys {
 			"MultitaskingViewFrame",      // Интерфейс "Представление задач" (Task View / Alt+Tab в Win 10/11)
 			"TaskSwitcherWnd",            // Классический старый Alt+Tab контейнер
 			"DirectUIHWND",                // Иногда используется в старых системных диалогах
-"NotifyIconOverflowWindow"  // окошко трея со всеми иконками
+			"NotifyIconOverflowWindow"  // окошко трея со всеми иконками
 		};
 
+		public ICommand TrayIconCommand { get; }
+		public ICommand MenuOpenCommand { get; }
+		public ICommand MenuHideCommand { get; }
+		public ICommand MenuExitCommand { get; }
+
 		public MainWindow() {
+			// Создаем команду, которая будет срабатывать при клике на иконку
+			var command = new Microsoft.UI.Xaml.Input.StandardUICommand();
+			command.ExecuteRequested += (s, e) => {
+				DispatcherQueue.TryEnqueue(() => {
+					this.Activate();
+				});
+			};
+			TrayIconCommand = command;
+
+			// --- ДОБАВЛЯЕМ КОМАНДУ "ОТКРЫТЬ ОКНО" ---
+			var openCommand = new Microsoft.UI.Xaml.Input.StandardUICommand();
+			openCommand.ExecuteRequested += (s, e) => {
+				DispatcherQueue.TryEnqueue(() => {
+					this.Activate(); // Принудительно выводим окно на экран
+				});
+			};
+			MenuOpenCommand = openCommand;
+
+			// --- ДОБАВЛЯЕМ КОМАНДУ "Закрыть ОКНО" ---
+			var hideCommand = new Microsoft.UI.Xaml.Input.StandardUICommand();
+			hideCommand.ExecuteRequested += (s, e) => {
+				DispatcherQueue.TryEnqueue(() => {
+					this.AppWindow.Hide();
+				});
+			};
+			MenuHideCommand = hideCommand;
+
+			// --- ДОБАВЛЯЕМ КОМАНДУ "ВЫХОД" ---
+			var exitCommand = new Microsoft.UI.Xaml.Input.StandardUICommand();
+			exitCommand.ExecuteRequested += (s, e) => {
+				StopListening(); // Снимаем хуки
+				Microsoft.UI.Xaml.Application.Current.Exit(); // Корректно закрываем приложение
+			};
+			MenuExitCommand = exitCommand;
+
+			// Перехватываем закрытие на крестик, чтобы окно просто пряталось
+			AppWindow.Closing += (s, e) => {
+				e.Cancel = true;
+				AppWindow.Hide();
+			};
+
+			// --- ДОБАВЬ ЭТОТ БЛОК НИЖЕ ДЛЯ ПЕРЕХВАТА КНОПКИ "СВЕРНУТЬ" ---
+			AppWindow.Changed += (s, e) =>
+			{
+				// Проверяем, изменилось ли состояние отображения окна
+				if (!e.DidPresenterChange) {
+					return;
+				}
+				// Если окно попытались свернуть
+				if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter overlappedPresenter &&
+					overlappedPresenter.State == Microsoft.UI.Windowing.OverlappedPresenterState.Minimized) {
+					// 1. Сначала восстанавливаем внутреннее состояние окна из "минимизированного",
+					// чтобы при следующем открытии оно не появилось свернутым на панели задач.
+					overlappedPresenter.Restore();
+
+					// 2. Полностью скрываем его с экрана и панели задач в трей.
+					AppWindow.Hide();
+
+					WriteLog("Приложение свернуто в трей через кнопку минимизации.");
+				}
+			};
+
 			InitializeComponent();
 			SetTitleBarIcon();
 			RefreshWindows();
@@ -72,6 +143,7 @@ namespace SmartFnKeys {
 			// Подписываемся на закрытие окна
 			Closed += MainWindow_Closed;
 		}
+
 
 		private void MainWindow_Closed(object sender, WindowEventArgs args) {
 			// ОСТАНОВКА ХУКА: Обязательно снимаем системный хук при выходе
@@ -101,6 +173,9 @@ namespace SmartFnKeys {
 					// Устанавливаем большую и малую иконки через SendMessage
 					PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_BIG), new LPARAM(iconHandle));
 					PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_SMALL), new LPARAM(iconHandle));
+
+					// Напрямую отдаем этот же хэндл иконки нашему компоненту трея!
+					MyTrayIcon.Icon = Icon.FromHandle(iconHandle);
 				}
 			} catch (Exception ex) {
 				WriteLog($"Failed to set icon: {ex.Message}");
@@ -263,7 +338,7 @@ namespace SmartFnKeys {
 
 			if (processName == null) {
 				WriteLog($"[Выключено] processName is null: {processName}"); // Раскомментируйте для отладки
-					await _fnLock.Disable();
+				await _fnLock.Disable();
 				//_previousFocusedWindow = hWnd;
 				return;
 			}
@@ -277,8 +352,8 @@ namespace SmartFnKeys {
 
 
 
-				bool currentState = await _fnLock.GetCurrentState();
-				WriteLog("\n==========\n");
+			bool currentState = await _fnLock.GetCurrentState();
+			WriteLog("\n==========\n");
 
 			// Внутри ProcessWindows после всех проверок:
 			string titleShort = title.Trim();
@@ -293,45 +368,45 @@ namespace SmartFnKeys {
 
 			GetWindowThreadProcessId(hWnd, out uint processId);
 
-				try {
-					using (Process proc = Process.GetProcessById((int)processId)) {
-						processName = proc.MainModule?.ModuleName;
+			try {
+				using (Process proc = Process.GetProcessById((int)processId)) {
+					processName = proc.MainModule?.ModuleName;
 
-						string path = proc.MainModule.FileName;
-					}
-				} catch {
-					// Игнорируем процессы, к которым нет доступа (системные)
+					string path = proc.MainModule.FileName;
 				}
+			} catch {
+				// Игнорируем процессы, к которым нет доступа (системные)
+			}
 
 			WriteLog($"Process name is {processName}");
 			var rule = _settings.FirstOrDefault(r =>
 				r.ProcessName.Equals(processName, StringComparison.OrdinalIgnoreCase) &&
 				(string.IsNullOrEmpty(r.Title) || r.Title.Equals(title, StringComparison.OrdinalIgnoreCase))
-				);
+			);
 
 
-				if (rule == null) {
+			if (rule == null) {
 				WriteLog($"Правило для {processName} не найдено -> Отключаем Fn");
 				await _fnLock.Disable();
 
 				//_previousFocusedWindow = hWnd;
 
-					return;
-				}
+				return;
+			}
 
 
-				if (!rule.IsRuleActive) {
+			if (!rule.IsRuleActive) {
 				WriteLog($"Автоматика для {rule.ProcessName} отключена пользователем (IsActive == false)");//_previousFocusedWindow = hWnd;
-					return;
-				}
+				return;
+			}
 
 			WriteLog($"For process: {rule.ProcessName} | rule is active: {rule.IsRuleActive} | Fn is active: {rule.IsFnActive}");
 
-				if (rule.IsFnActive) {
-					await _fnLock.Enable();
-				} else {
-					await _fnLock.Disable();
-				}
+			if (rule.IsFnActive) {
+				await _fnLock.Enable();
+			} else {
+				await _fnLock.Disable();
+			}
 
 			//_previousFocusedWindow = hWnd;
 
