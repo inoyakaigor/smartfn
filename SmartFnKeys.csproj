@@ -82,9 +82,13 @@
 	    <Generator>MSBuild:Compile</Generator>
 	  </Page>
 	</ItemGroup>
+
+	<PropertyGroup Label="Globals">
+	  <WebView2EnableCsWinRTProjection>False</WebView2EnableCsWinRTProjection>
+	</PropertyGroup>
 	<PropertyGroup>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<CsWin32EnablePreviewFeatures>true</CsWin32EnablePreviewFeatures>
-		<ApplicationIcon>Assets\app.ico</ApplicationIcon>
+		<ApplicationIcon>Assets\SmartFn.ico</ApplicationIcon>
 	</PropertyGroup>
 </Project>
