@@ -11,7 +11,7 @@ using System.Windows.Input;
 
 using H.NotifyIcon;
 
-using LenovoLegionToolkit;
+using SmartFnKeys.Hardware;
 
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;

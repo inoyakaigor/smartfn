@@ -1,63 +1,119 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
-namespace LenovoLegionToolkit;
-using System;
+using Microsoft.Win32.SafeHandles;
+
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.Storage.FileSystem;
+
+namespace SmartFnKeys.Hardware;
 
 public enum FnLockState
 {
-    [Display(ResourceType = typeof(Resource), Name = "FnLockState_Off")]
-    Off,
-    [Display(ResourceType = typeof(Resource), Name = "FnLockState_On")]
-    On
+	Off,
+	On
 }
 
-public class FnLockFeature() : AbstractDriverFeature<FnLockState>(Drivers.GetEnergy, Drivers.IOCTL_ENERGY_SETTINGS)
-{
-    protected override uint GetInBufferValue() => 0x2;
+// Управляет Fn Lock через недокументированный драйвер \\.\EnergyDrv (DeviceIoControl,
+// код 0x831020E8). Состояние читается/пишется битом №10 выходного буфера.
+public sealed class FnLockFeature {
+	private const string DriverPath = @"\\.\EnergyDrv";
+	private const uint EnergySettingsControlCode = 0x831020E8;
+	private const uint QueryStateInput = 0x2;
+	private const uint SetOnInput = 0xE;
+	private const uint SetOffInput = 0xF;
+	private const int FnLockBitIndex = 10;
+	private const int VerifyRetryCount = 10;
+	private const int VerifyRetryDelayMs = 50;
 
-    protected override Task<uint[]> ToInternalAsync(FnLockState state)
-    {
-        var lockOn = state switch
-        {
-            FnLockState.On => true,
-            FnLockState.Off => false,
-            _ => throw new InvalidOperationException("Invalid state"),
-        };
+	private static readonly object DriverHandleLock = new();
+	private static SafeFileHandle? _driverHandle;
 
-        var value = lockOn ? new uint[] { 0xE } : [0xF];
-        return Task.FromResult(value);
-    }
-
-    protected override Task<FnLockState> FromInternalAsync(uint state)
-    {
-        var value = state.GetNthBit(10) ? FnLockState.On : FnLockState.Off;
-        return Task.FromResult(value);
-    }
-
-    public async Task ToggleAsync()
-    {
-        var current = await GetStateAsync().ConfigureAwait(false);
-
-        var next = current == FnLockState.On
-            ? FnLockState.Off
-            : FnLockState.On;
-
-        await SetStateAsync(next).ConfigureAwait(false);
+	public async Task<FnLockState> GetStateAsync() {
+		var raw = await SendAsync(QueryStateInput).ConfigureAwait(false);
+		return IsBitSet(raw, FnLockBitIndex) ? FnLockState.On : FnLockState.Off;
 	}
 
-    public async Task<bool> GetCurrentState() {
-        var current = await GetStateAsync().ConfigureAwait(false);
-        return current == FnLockState.On;
-    }
+	public async Task SetStateAsync(FnLockState state) {
+		var input = state == FnLockState.On ? SetOnInput : SetOffInput;
+		await SendAsync(input).ConfigureAwait(false);
 
-	public async Task Enable()
-	{
-		await SetStateAsync(FnLockState.On).ConfigureAwait(false);
+		// Драйвер не гарантирует, что состояние применится мгновенно — ждём подтверждения.
+		for (var i = 0; i < VerifyRetryCount; i++) {
+			if (await GetStateAsync().ConfigureAwait(false) == state)
+				return;
+
+			await Task.Delay(VerifyRetryDelayMs).ConfigureAwait(false);
+		}
 	}
 
-	public async Task Disable()
-	{
-		await SetStateAsync(FnLockState.Off).ConfigureAwait(false);
+	public async Task ToggleAsync() {
+		var current = await GetStateAsync().ConfigureAwait(false);
+		await SetStateAsync(current == FnLockState.On ? FnLockState.Off : FnLockState.On).ConfigureAwait(false);
+	}
+
+	public async Task<bool> GetCurrentState()
+		=> (await GetStateAsync().ConfigureAwait(false)) == FnLockState.On;
+
+	public Task Enable() => SetStateAsync(FnLockState.On);
+
+	public Task Disable() => SetStateAsync(FnLockState.Off);
+
+	private static Task<uint> SendAsync(uint input) => Task.Run(() => {
+		var handle = GetDriverHandle();
+
+		if (!TryDeviceIoControl(handle, EnergySettingsControlCode, input, out var output)) {
+			var error = Marshal.GetLastWin32Error();
+			throw new InvalidOperationException($"DeviceIoControl на {DriverPath} завершился с ошибкой Win32 {error}");
+		}
+
+		return output;
+	});
+
+	private static unsafe bool TryDeviceIoControl(SafeFileHandle handle, uint controlCode, uint input, out uint output) {
+		uint result = 0;
+
+		var ok = PInvoke.DeviceIoControl(
+			new HANDLE(handle.DangerousGetHandle()),
+			controlCode,
+			&input,
+			sizeof(uint),
+			&result,
+			sizeof(uint),
+			null,
+			null);
+
+		output = result;
+		return ok;
+	}
+
+	private static bool IsBitSet(uint value, int bitIndex) => (value & (1u << bitIndex)) != 0;
+
+	private static SafeFileHandle GetDriverHandle() {
+		if (_driverHandle is not null)
+			return _driverHandle;
+
+		lock (DriverHandleLock) {
+			if (_driverHandle is not null)
+				return _driverHandle;
+
+			var handle = PInvoke.CreateFile(
+				DriverPath,
+				(uint)FILE_ACCESS_RIGHTS.FILE_READ_DATA | (uint)FILE_ACCESS_RIGHTS.FILE_WRITE_DATA,
+				FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE,
+				null,
+				FILE_CREATION_DISPOSITION.OPEN_EXISTING,
+				FILE_FLAGS_AND_ATTRIBUTES.FILE_ATTRIBUTE_NORMAL,
+				null);
+
+			if (handle.IsInvalid)
+				throw new InvalidOperationException($"Не удалось открыть хэндл драйвера {DriverPath}");
+
+			_driverHandle = handle;
+		}
+
+		return _driverHandle;
 	}
 }
