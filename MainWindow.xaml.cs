@@ -135,7 +135,7 @@ namespace SmartFnKeys {
 			};
 
 			InitializeComponent();
-			SetTitleBarIcon();
+			SetIcons();
 			RefreshWindows();
 			LoadSettings();
 			//Activated += MainWindow_Activated;
@@ -153,7 +153,7 @@ namespace SmartFnKeys {
 		[DllImport("user32.dll", CharSet = CharSet.Auto)]
 		private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
-		private unsafe void SetTitleBarIcon() {
+		private unsafe void SetIcons() {
 			try {
 				var hWnd = (HWND)WindowNative.GetWindowHandle(this);
 
@@ -469,8 +469,16 @@ namespace SmartFnKeys {
 
 				_settings.Add(newRule);
 
+				// Сохраняем новое правило на диск
+				await Settings.SaveSettings(_settings.ToList());
+
 				// Обновляем отображение в главном окне
 				RefreshWindows();
+
+				// Применяем правило к текущему окну, если оно соответствует новому правилу
+				if (_previousFocusedWindow != IntPtr.Zero) {
+					ProcessWindows(_previousFocusedWindow);
+				}
 			}
 		}
 
