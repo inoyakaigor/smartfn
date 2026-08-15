@@ -46,6 +46,35 @@
     </PackageReference>
   </ItemGroup>
 
+  <!-- Explicitly exclude runtime/native assets of transitive packages we don't need -->
+  <ItemGroup>
+    <!-- Prevent AI/ML native runtime assets from being copied -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.AI" Version="2.0.185">
+      <ExcludeAssets>runtime;native;contentFiles</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Windows.AI.MachineLearning" Version="2.0.300">
+      <ExcludeAssets>runtime;native;contentFiles</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <!-- Prevent WebView2 native loader and runtime from being copied if not used -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3719.77">
+      <ExcludeAssets>runtime;native;contentFiles</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Remove specific unwanted native/runtime files from build and publish output as a fallback -->
+  <Target Name="RemoveUnwantedRuntimeFiles" AfterTargets="Build;Publish">
+    <ItemGroup>
+      <UnwantedFiles Include="$(TargetDir)Microsoft.Windows.AI.*" />
+      <UnwantedFiles Include="$(TargetDir)Microsoft.Web.WebView2*" />
+      <UnwantedFiles Include="$(TargetDir)WebView2Loader.dll" />
+      <UnwantedFiles Include="$(TargetDir)Microsoft.VisualBasic.dll" />
+    </ItemGroup>
+    <Delete Files="@(UnwantedFiles)" ContinueOnError="true" />
+  </Target>
+
   <!--
     Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
     Explorer "Package and Publish" context menu entry to be enabled for this project even if
@@ -57,7 +86,16 @@
 
   <!-- self contained -->
   <PropertyGroup>
-    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- Don't bundle Windows App SDK native components into the output when the app
+         does not require them (for example Microsoft.Windows.AI.*). Keeping this
+         false reduces output files for non-AI apps and relies on the system
+         Windows App SDK being available when needed. -->
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <!-- Ensure the published output is framework-dependent (not self-contained) so
+         framework assemblies and native package runtimes (Microsoft.Windows.AI.*, WebView2 native dlls,
+         Microsoft.VisualBasic, etc.) are not copied into the publish folder. If you need
+         a self-contained EXE, these native assets will be bundled. -->
+    <SelfContained>false</SelfContained>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
