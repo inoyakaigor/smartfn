@@ -324,7 +324,7 @@ namespace SmartFnKeys {
 		[DllImport("user32.dll")]
 		private static extern bool UnhookWinEvent(IntPtr hWinEventHook);
 
-		private async void ProcessWindows(IntPtr hWnd, int eventId, string reason = "focus-changed") {
+		private async void ProcessWindows(IntPtr hWnd, int eventId, string reason = "focus-changed", bool forceRecheck = false) {
 			StringBuilder titleBuilder = new StringBuilder(256);
 			WindowsList.GetWindowText(hWnd, titleBuilder, 256);
 			string title = titleBuilder.ToString();
@@ -332,7 +332,9 @@ namespace SmartFnKeys {
 			string titleShort = title.Trim();
 			titleShort = titleShort.Length > 40 ? titleShort[..40] : titleShort;
 
-			if (_previousFocusedWindow == hWnd) {
+			// forceRecheck нужен, когда правило меняется программно (например, только что добавлено)
+			// и его нужно применить к уже сфокусированному окну, а не только к следующей смене фокуса.
+			if (!forceRecheck && _previousFocusedWindow == hWnd) {
 				LogDecision(eventId, "same-window", $"Тоже самое окно {titleShort}",
 					new { hwnd = hWnd.ToInt64(), title = titleShort, reason });
 				return;
@@ -500,9 +502,11 @@ namespace SmartFnKeys {
 				// Обновляем отображение в главном окне
 				RefreshWindows();
 
-				// Применяем правило к текущему окну, если оно соответствует новому правилу
+				// Применяем правило к текущему окну, если оно соответствует новому правилу.
+				// forceRecheck: true — иначе ProcessWindows сразу выйдет по проверке "то же самое окно",
+				// т.к. _previousFocusedWindow уже равен текущему hWnd.
 				if (_previousFocusedWindow != IntPtr.Zero) {
-					ProcessWindows(_previousFocusedWindow, Interlocked.Increment(ref _focusEventCounter), "rule-added-recheck");
+					ProcessWindows(_previousFocusedWindow, Interlocked.Increment(ref _focusEventCounter), "rule-added-recheck", forceRecheck: true);
 				}
 			}
 		}
