@@ -16,9 +16,6 @@
 
   </PropertyGroup>
   <ItemGroup>
-    <Content Remove="Assets\app.ico" />
-  </ItemGroup>
-  <ItemGroup>
     <None Remove="ProcessPickerContent.xaml" />
   </ItemGroup>
 
@@ -112,7 +109,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <EmbeddedResource Include="Assets\app.ico" />
+	  <EmbeddedResource Include="Assets\SmartFn.ico" LogicalName="SmartFn.ico"/>
 	</ItemGroup>
 
 	<ItemGroup>

@@ -9,14 +9,14 @@
 
   <Identity
     Name="cdefa352-56e9-41bc-b64b-f62254f46144"
-    Publisher="CN=InoY"
+    Publisher="CN=Igor «InoY» Zviagintsev"
     Version="1.0.0.0" />
 
   <mp:PhoneIdentity PhoneProductId="cdefa352-56e9-41bc-b64b-f62254f46144" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
-    <DisplayName>App2</DisplayName>
-    <PublisherDisplayName>InoY</PublisherDisplayName>
+    <DisplayName>Smart Fn Keys</DisplayName>
+    <PublisherDisplayName>Igor «InoY» Zviagintsev</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 

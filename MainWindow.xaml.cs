@@ -26,6 +26,7 @@ using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
 
 using WinRT.Interop;
+using Microsoft.UI;
 
 namespace SmartFnKeys {
 	public sealed partial class MainWindow : Window {
@@ -33,6 +34,10 @@ namespace SmartFnKeys {
 		private const uint WM_SETICON = 0x0080;
 		private const int ICON_SMALL = 0;
 		private const int ICON_BIG = 1;
+
+		// Держим ссылку: AppWindow.SetIcon не владеет HICON — если Icon соберёт GC,
+		// его финализатор вызовет DestroyIcon и иконка окна отвалится.
+		private Icon? _windowIcon;
 
 		// Константы из Win32 API
 		private const uint EVENT_SYSTEM_MINIMIZESTART = 0x0016;
@@ -170,35 +175,27 @@ namespace SmartFnKeys {
 		private void MainWindow_Closed(object sender, WindowEventArgs args) {
 			// ОСТАНОВКА ХУКА: Обязательно снимаем системный хук при выходе
 			StopListening();
+
+			_windowIcon?.Dispose();
 		}
 
 		[DllImport("user32.dll", CharSet = CharSet.Auto)]
 		private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
-		private unsafe void SetIcons() {
+		private void SetIcons() {
+			// Имя ресурса задаётся через LogicalName в csproj и регистрозависимо.
+			const string iconResourceName = "SmartFn.ico";
+
 			try {
-				var hWnd = (HWND)WindowNative.GetWindowHandle(this);
+				using var stream = typeof(App).Assembly.GetManifestResourceStream(iconResourceName)
+					?? throw new InvalidOperationException($"Ресурс '{iconResourceName}' не найден в сборке");
 
-				string mainModulePath = Process.GetCurrentProcess().MainModule.FileName;
+				_windowIcon = new Icon(stream);
+				AppWindow.SetIcon(Win32Interop.GetIconIdFromIcon(_windowIcon.Handle));
 
-				// 3. Извлекаем иконку из ресурсов EXE
-				HICON hIcon;
-				fixed (char* pPath = mainModulePath) {
-					// Передаем PCWSTR (указатель на строку) и пустой HINSTANCE
-					hIcon = PInvoke.ExtractIcon(default, new PCWSTR(pPath), 0);
-				}
+				stream.Position = 0;
 
-				// 4. Проверяем, что иконка успешно извлечена
-				if (hIcon.Value != null) {
-					// В CsWin32 LPARAM принимает nint. Приводим void* -> nint
-					nint iconHandle = (nint)hIcon.Value;
-					// Устанавливаем большую и малую иконки через SendMessage
-					PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_BIG), new LPARAM(iconHandle));
-					PInvoke.SendMessage(hWnd, PInvoke.WM_SETICON, new WPARAM((nuint)ICON_SMALL), new LPARAM(iconHandle));
-
-					// Напрямую отдаем этот же хэндл иконки нашему компоненту трея!
-					MyTrayIcon.Icon = Icon.FromHandle(iconHandle);
-				}
+				MyTrayIcon.Icon = new Icon(stream, 16, 16);
 			} catch (Exception ex) {
 				LogDecision(NewEventId(), "icon-set-failed", $"Не удалось установить иконку: {ex.Message}",
 					new DecisionLogEntry { ExceptionType = ex.GetType().Name, ExceptionMessage = ex.Message });
