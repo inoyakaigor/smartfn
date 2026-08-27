@@ -459,6 +459,10 @@ namespace SmartFnKeys {
 			Settings.SaveSettings(_settings.ToList());
 		}
 
+		public async void SaveSettings(object sender, TextChangedEventArgs e) {
+			await Settings.SaveSettings(_settings.ToList());
+		}
+
 		private async void LoadSettings() {
 			var savedSettings = await Settings.LoadSettings();
 			_settings = new ObservableCollection<WindowInfo>(savedSettings ?? new List<WindowInfo>());

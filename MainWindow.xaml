@@ -126,12 +126,12 @@
 								<TextBlock Text="Add rule" />
 							</StackPanel>
 						</Button>
-						<Button Click="RefreshWindows" Style="{StaticResource AccentButtonStyle}">
+						<!--Button Click="RefreshWindows" Style="{StaticResource AccentButtonStyle}">
 							<StackPanel Orientation="Horizontal" Spacing="8">
 								<FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xEDAB;" />
 								<TextBlock Text="Refresh" />
 							</StackPanel>
-						</Button>
+						</Button-->
 					</StackPanel>
 					<ListView
 						x:Name="WindowsListView"
@@ -170,16 +170,20 @@
 										<TextBox
 											x:Name="WindowTitle"
 											PlaceholderText="{x:Bind Title}"
-											Text="{x:Bind Title, Mode=TwoWay}" />
-										<!--  TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" /  -->
+											Text="{x:Bind Title, Mode=TwoWay}"
+											TextChanged="SaveSettings" />
 									</StackPanel>
-									<TextBlock
+									<StackPanel
 										Grid.Column="3"
-										VerticalAlignment="Center"
-										FontSize="12"
-										Foreground="Gray"
-										Text="{x:Bind FullPath}"
-										TextTrimming="CharacterEllipsis" />
+										Margin="10,0"
+										HorizontalAlignment="Stretch"
+										VerticalAlignment="Center">
+										<TextBox
+											HorizontalAlignment="Stretch"
+											PlaceholderText="{x:Bind FullPath}"
+											Text="{x:Bind FullPath, Mode=TwoWay}"
+											TextChanged="SaveSettings" />
+									</StackPanel>
 									<ToggleSwitch
 										Grid.Column="4"
 										MinWidth="0"
