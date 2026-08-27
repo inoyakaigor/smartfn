@@ -26,7 +26,7 @@ namespace SmartFnKeys
 
 	    private static string _saveDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "Igor Zviagintsev"
+            "Igor Zviagintsev\\SmartFnKeys"
         );
 
         private static string SaveFileName => Path.Combine(_saveDirectory, "settings.json");
