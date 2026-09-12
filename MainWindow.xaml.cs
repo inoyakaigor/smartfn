@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -15,18 +16,18 @@ using System.Windows.Input;
 
 using H.NotifyIcon;
 
-using SmartFnKeys.Hardware;
-
+using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+
+using SmartFnKeys.Hardware;
 
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
 
 using WinRT.Interop;
-using Microsoft.UI;
 
 namespace SmartFnKeys {
 	public sealed partial class MainWindow : Window {
@@ -98,6 +99,7 @@ namespace SmartFnKeys {
 		public ICommand MenuHideCommand { get; }
 		public ICommand MenuExitCommand { get; }
 
+		public string AppVersion => $"Version {Assembly.GetExecutingAssembly().GetName().Version}";
 		public MainWindow() {
 			// Создаем команду, которая будет срабатывать при клике на иконку
 			var command = new Microsoft.UI.Xaml.Input.StandardUICommand();
@@ -162,6 +164,12 @@ namespace SmartFnKeys {
 			};
 
 			InitializeComponent();
+#if !DEBUG
+			LogsTab.Visibility = Visibility.Collapsed;
+			MainTabView.SelectedItem = RulesTab;
+#endif
+
+
 			SetIcons();
 			RefreshWindows();
 			LoadSettings();
@@ -539,6 +547,7 @@ namespace SmartFnKeys {
 
 
 		public void WriteLog(string message) {
+		#if DEBUG
 			DispatcherQueue.TryEnqueue(() => {
 				// 2. Формируем строку лога
 				string logEntry = $"[{DateTime.Now:HH:mm:ss}] {message}";
@@ -552,6 +561,7 @@ namespace SmartFnKeys {
 					LogsListView.ScrollIntoView(LogLines[LogLines.Count - 1]);
 				}
 			});
+		#endif
 		}
 
 		// Записывает один шаг принятия решения одновременно в UI-лог (человеку) и в
@@ -560,6 +570,7 @@ namespace SmartFnKeys {
 		// Все decision-log записи одного переключения фокуса используют общий eventId,
 		// так что по нему можно восстановить всю цепочку "почему правило не сработало".
 		private void LogDecision(int eventId, string stage, string humanMessage, DecisionLogEntry? details = null) {
+#if DEBUG
 			WriteLog(humanMessage);
 
 			var entry = (details ?? new DecisionLogEntry()) with {
@@ -570,6 +581,7 @@ namespace SmartFnKeys {
 			};
 
 			_ = AppendDecisionLogAsync(entry);
+#endif
 		}
 
 		private async Task AppendDecisionLogAsync(DecisionLogEntry entry) {

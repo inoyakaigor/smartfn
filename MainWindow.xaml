@@ -43,8 +43,14 @@
 				</MenuFlyout>
 			</tb:TaskbarIcon.ContextFlyout>
 		</tb:TaskbarIcon>
-		<TabView VerticalAlignment="Stretch" CanReorderTabs="False">
-			<TabViewItem Header="Logs">
+		<TabView
+			x:Name="MainTabView"
+			VerticalAlignment="Stretch"
+			CanReorderTabs="False">
+			<TabViewItem
+				x:Name="LogsTab"
+				Header="Logs"
+				IsClosable="False">
 				<Grid Padding="0,0,0,10">
 					<ListView
 						x:Name="LogsListView"
@@ -71,7 +77,10 @@
 					</ListView>
 				</Grid>
 			</TabViewItem>
-			<TabViewItem Header="Rules" IsClosable="False">
+			<TabViewItem
+				x:Name="RulesTab"
+				Header="Rules"
+				IsClosable="False">
 				<TabViewItem.IconSource>
 					<SymbolIconSource Symbol="AllApps" />
 				</TabViewItem.IconSource>
@@ -199,11 +208,16 @@
 				</Grid>
 			</TabViewItem>
 
-			<TabViewItem Header="Credits">
+			<TabViewItem Header="Credits" IsClosable="False">
 				<TabViewItem.IconSource>
 					<SymbolIconSource Symbol="Contact" />
 				</TabViewItem.IconSource>
 				<StackPanel Padding="40" Spacing="10">
+					<TextBlock
+						FontSize="14"
+						FontWeight="SemiBold"
+						Foreground="AntiqueWhite"
+						Text="{x:Bind AppVersion}" />
 					<TextBlock
 						FontSize="18"
 						FontWeight="SemiBold"
