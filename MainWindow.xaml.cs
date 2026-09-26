@@ -295,6 +295,12 @@ namespace SmartFnKeys {
 		[DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
 		private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
 
+		[DllImport("user32.dll", SetLastError = true)]
+		private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+		private const int GWL_EXSTYLE = -20;
+		private const int WS_EX_TOOLWINDOW = 0x00000080;
+
 		private void WinEventProc(IntPtr hWinEventHook, uint eventType, IntPtr hWnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime) {
 			// idObject == 0 означает, что событие произошло с самим окном, а не с его элементами
 			if (idObject != 0) {
@@ -333,7 +339,24 @@ namespace SmartFnKeys {
 		[DllImport("user32.dll")]
 		private static extern bool UnhookWinEvent(IntPtr hWinEventHook);
 
+		// Применяет состояние Fn, только если окно всё ещё в фокусе.
+		// Без этой проверки обработчики гонятся: Disable() ждёт подтверждения от драйвера до ~500 мс,
+		// и за это время следующее событие фокуса успевает записать своё состояние поверх.
+		private async Task ApplyFnStateAsync(IntPtr hWnd, int eventId, bool enable, bool force = false) {
+			if (!force && WindowsList.GetForegroundWindow() != hWnd) {
+				LogDecision(eventId, "stale-event", $"Окно уже не в фокусе, состояние Fn не меняем (enable={enable})",
+					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), IsFnActive = enable });
+				return;
+			}
+
+			if (enable)
+				await _fnLock.Enable();
+			else
+				await _fnLock.Disable();
+		}
+
 		private async void ProcessWindows(IntPtr hWnd, int eventId, string reason = "focus-changed", bool forceRecheck = false) {
+
 			StringBuilder titleBuilder = new StringBuilder(256);
 			WindowsList.GetWindowText(hWnd, titleBuilder, 256);
 			string title = titleBuilder.ToString();
@@ -349,18 +372,28 @@ namespace SmartFnKeys {
 				return;
 			}
 
-			_previousFocusedWindow = hWnd;
-
 			// Узнаём класс окна через Win32 API
 			StringBuilder classBuilder = new StringBuilder(256);
 			GetClassName(hWnd, classBuilder, classBuilder.Capacity);
 			string className = classBuilder.ToString();
 
+			// ФИЛЬТР 0: Служебные окна оболочки (трей, Alt+Tab, флайауты громкости и батареи)
+			// помечены WS_EX_TOOLWINDOW и не имеют кнопки на панели задач. Состояние Fn не трогаем
+			// вообще и не запоминаем такое окно как предыдущее: клик по трею не должен ничего менять,
+			// а возврат в исходное окно должен обработаться как обычная смена фокуса.
+			if ((GetWindowLong(hWnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0) {
+				LogDecision(eventId, "tool-window-skipped", $"[Пропущено] Служебное окно оболочки: {className}",
+					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, ClassName = className, Reason = reason });
+				return;
+			}
+
+			_previousFocusedWindow = hWnd;
+
 			// ФИЛЬТР 1: Если класс системный — мгновенно выходим, не тратя ресурсы на заголовки и процессы
 			if (SystemWindowClasses.Contains(className)) {
 				LogDecision(eventId, "system-class-filtered", $"[Выключено] Системный класс: {className}",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, ClassName = className, Reason = reason });
-				await _fnLock.Disable();
+				await ApplyFnStateAsync(hWnd, eventId, false, forceRecheck);
 				return;
 			}
 
@@ -370,7 +403,7 @@ namespace SmartFnKeys {
 			if (processName == null) {
 				LogDecision(eventId, "process-name-unavailable", "[Выключено] Не удалось определить имя процесса",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, ClassName = className, Reason = reason });
-				await _fnLock.Disable();
+				await ApplyFnStateAsync(hWnd, eventId, false, forceRecheck);
 				return;
 			}
 
@@ -380,7 +413,7 @@ namespace SmartFnKeys {
 				processName.Equals("ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase)) {
 				LogDecision(eventId, "system-exe-filtered", $"[Выключено] Системный exe: {processName}",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), ProcessName = processName, Title = titleShort, Reason = reason });
-				await _fnLock.Disable();
+				await ApplyFnStateAsync(hWnd, eventId, false, forceRecheck);
 				return;
 			}
 
@@ -428,7 +461,7 @@ namespace SmartFnKeys {
 			if (rule == null) {
 				LogDecision(eventId, "rule-not-found", $"Правило для {processName} не найдено -> Отключаем Fn",
 					new DecisionLogEntry { ProcessName = processName, Title = titleShort });
-				await _fnLock.Disable();
+				await ApplyFnStateAsync(hWnd, eventId, false, forceRecheck);
 				return;
 			}
 
@@ -443,9 +476,9 @@ namespace SmartFnKeys {
 				new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title, IsFnActive = rule.IsFnActive });
 
 			if (rule.IsFnActive) {
-				await _fnLock.Enable();
+				await ApplyFnStateAsync(hWnd, eventId, true, forceRecheck);
 			} else {
-				await _fnLock.Disable();
+				await ApplyFnStateAsync(hWnd, eventId, false, forceRecheck);
 			}
 
 			LoadCurrentState();
