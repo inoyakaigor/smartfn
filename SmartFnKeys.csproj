@@ -14,6 +14,8 @@
     <Nullable>enable</Nullable>
 	  <WindowsTargetPlatformVersion>10.0.19041.0</WindowsTargetPlatformVersion>
 
+	  <!-- Версия по дате сборки: yy.M.d.HHmm (HHmm = минуты суток, растёт в течение дня) -->
+	  <Version>$([System.DateTime]::Now.ToString('yy.M.d')).$([System.DateTime]::Now.ToString('HHmm'))</Version>
   </PropertyGroup>
   <ItemGroup>
     <None Remove="ProcessPickerContent.xaml" />
@@ -40,24 +42,6 @@
     <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.2" />
 	<PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.269" PrivateAssets="all">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-  </ItemGroup>
-
-  <!-- Explicitly exclude runtime/native assets of transitive packages we don't need -->
-  <ItemGroup>
-    <!-- Prevent AI/ML native runtime assets from being copied -->
-    <PackageReference Include="Microsoft.WindowsAppSDK.AI" Version="2.0.185">
-      <ExcludeAssets>runtime;native;contentFiles</ExcludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
-    <PackageReference Include="Microsoft.Windows.AI.MachineLearning" Version="2.0.300">
-      <ExcludeAssets>runtime;native;contentFiles</ExcludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
-    <!-- Prevent WebView2 native loader and runtime from being copied if not used -->
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3719.77">
-      <ExcludeAssets>runtime;native;contentFiles</ExcludeAssets>
-      <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>
 
@@ -109,7 +93,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <EmbeddedResource Include="Assets\SmartFn.ico" LogicalName="SmartFn.ico"/>
+	  <EmbeddedResource Include="Assets\SmartFn.ico" LogicalName="SmartFn.ico" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Include=".github\copilot-instructions.md" />
 	</ItemGroup>
 
 	<ItemGroup>
