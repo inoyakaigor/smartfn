@@ -171,7 +171,9 @@ namespace SmartFnKeys {
 
 
 			SetIcons();
-			RefreshWindows();
+			// ItemsSource назначает только LoadSettings: при двух назначениях подряд список
+			// успевает построиться на пустой коллекции, и x:Bind не доставляет значение
+			// в CheckBox.IsChecked (bool?) — чекбокс остаётся в неопределённом состоянии.
 			LoadSettings();
 			//Activated += MainWindow_Activated;
 			StartListening();
