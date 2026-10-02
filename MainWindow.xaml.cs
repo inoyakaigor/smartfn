@@ -418,50 +418,34 @@ namespace SmartFnKeys {
 				// Игнорируем процессы, к которым нет доступа (системные) — оставляем ранее определённое имя.
 			}
 
-			// Фильтруем настройки только по имени процесса
-			var rulesForProcess = _settings
-				.Where(r => r.ProcessName.Equals(processName, StringComparison.OrdinalIgnoreCase))
-				.ToList();
-
-			// Снимок всех кандидатов (не только победителя) — чтобы агент видел, почему конкретное
-			// правило совпало/не совпало по Title, а не только итоговый результат.
-			var candidates = rulesForProcess.Select(r => new RuleCandidate(
-				r.Title, r.IsRuleActive, r.IsFnActive,
-				!string.IsNullOrWhiteSpace(r.Title) && title.Contains(r.Title, StringComparison.OrdinalIgnoreCase)
-			)).ToList();
-
-			// Сначала ищем правило, у которого Title является частью заголовка окна (title),
-			// если такого нет — берём дефолтное (с пустым Title)
-			var rule = rulesForProcess.FirstOrDefault(r =>
-						   !string.IsNullOrWhiteSpace(r.Title) &&
-						   title.Contains(r.Title, StringComparison.OrdinalIgnoreCase))
-					   ?? rulesForProcess.FirstOrDefault(r => string.IsNullOrWhiteSpace(r.Title));
+			var resolution = RuleResolver.Resolve(_settings, processName, title);
+			var rule = resolution.Rule;
 
 			LogDecision(pending, eventId, "rule-lookup",
-				$"Поиск правила для {processName}: кандидатов {candidates.Count}, выбрано: {(string.IsNullOrEmpty(rule?.Title) ? "(без Title)" : rule.Title)}",
-				new DecisionLogEntry { ProcessName = processName, Title = titleShort, Candidates = candidates, MatchedRuleTitle = rule?.Title });
+				$"Поиск правила для {processName}: кандидатов {resolution.Candidates.Count}, выбрано: {(string.IsNullOrEmpty(rule?.Title) ? "(без Title)" : rule.Title)}",
+				new DecisionLogEntry { ProcessName = processName, Title = titleShort, Candidates = resolution.Candidates.ToList(), MatchedRuleTitle = rule?.Title });
 
-			if (rule == null) {
-				LogDecision(pending, eventId, "rule-not-found", $"Правило для {processName} не найдено -> Отключаем Fn",
-					new DecisionLogEntry { ProcessName = processName, Title = titleShort });
-				await ApplyFnStateAsync(hWnd, eventId, false, pending, forceRecheck);
-				return;
-			}
+			switch (resolution.Decision) {
+				case FnDecision.LeaveAsIs:
+					LogDecision(pending, eventId, "rule-inactive", $"Автоматика для {rule!.ProcessName} отключена пользователем (IsRuleActive == false)",
+						new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title });
+					return;
 
-			if (!rule.IsRuleActive) {
-				LogDecision(pending, eventId, "rule-inactive", $"Автоматика для {rule.ProcessName} отключена пользователем (IsRuleActive == false)",
-					new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title });
-				return;
-			}
+				case FnDecision.Disable when rule is null:
+					LogDecision(pending, eventId, "rule-not-found", $"Правило для {processName} не найдено -> Отключаем Fn",
+						new DecisionLogEntry { ProcessName = processName, Title = titleShort });
+					await ApplyFnStateAsync(hWnd, eventId, false, pending, forceRecheck);
+					return;
 
-			LogDecision(pending, eventId, "rule-applied",
-				$"Применяем правило: {rule.ProcessName} | title=\"{rule.Title}\" | IsFnActive={rule.IsFnActive}",
-				new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title, IsFnActive = rule.IsFnActive });
+				default:
+					var enable = resolution.Decision == FnDecision.Enable;
 
-			if (rule.IsFnActive) {
-				await ApplyFnStateAsync(hWnd, eventId, true, pending, forceRecheck);
-			} else {
-				await ApplyFnStateAsync(hWnd, eventId, false, pending, forceRecheck);
+					LogDecision(pending, eventId, "rule-applied",
+						$"Применяем правило: {rule!.ProcessName} | title=\"{rule.Title}\" | IsFnActive={rule.IsFnActive}",
+						new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title, IsFnActive = rule.IsFnActive });
+
+					await ApplyFnStateAsync(hWnd, eventId, enable, pending, forceRecheck);
+					break;
 			}
 
 			LoadCurrentState();
