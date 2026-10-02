@@ -36,9 +36,11 @@ namespace SmartFnKeys {
 		private const int ICON_SMALL = 0;
 		private const int ICON_BIG = 1;
 
-		// Держим ссылку: AppWindow.SetIcon не владеет HICON — если Icon соберёт GC,
-		// его финализатор вызовет DestroyIcon и иконка окна отвалится.
+		// Держим ссылки: AppWindow.SetIcon не владеет HICON — если Icon соберёт GC,
+		// его финализатор вызовет DestroyIcon и иконка окна отвалится. Трей-иконку держим
+		// по той же причине и освобождаем вместе с окном.
 		private Icon? _windowIcon;
+		private Icon? _trayIcon;
 
 		// Константы из Win32 API
 		private const uint EVENT_SYSTEM_MINIMIZESTART = 0x0016;
@@ -185,6 +187,7 @@ namespace SmartFnKeys {
 			StopListening();
 
 			_windowIcon?.Dispose();
+			_trayIcon?.Dispose();
 		}
 
 		[DllImport("user32.dll", CharSet = CharSet.Auto)]
@@ -203,7 +206,8 @@ namespace SmartFnKeys {
 
 				stream.Position = 0;
 
-				MyTrayIcon.Icon = new Icon(stream, 16, 16);
+				_trayIcon = new Icon(stream, 16, 16);
+				MyTrayIcon.Icon = _trayIcon;
 			} catch (Exception ex) {
 				LogDecision(NewEventId(), "icon-set-failed", $"Не удалось установить иконку: {ex.Message}",
 					new DecisionLogEntry { ExceptionType = ex.GetType().Name, ExceptionMessage = ex.Message });
