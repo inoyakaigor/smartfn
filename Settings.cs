@@ -75,11 +75,16 @@ namespace SmartFnKeys
                     return null;
                 }
 
-                return savedSettings.Select(s => new WindowInfo
+                // Правило без имени процесса сопоставить не с чем, а в ProcessWindows оно
+                // роняло бы обработчик смены фокуса на ProcessName.Equals. Отбрасываем сразу:
+                // settings.json правят руками, и пустое поле там вполне возможно.
+                return savedSettings
+                    .Where(s => !string.IsNullOrWhiteSpace(s.ProcessName))
+                    .Select(s => new WindowInfo
                 {
                     ProcessName = s.ProcessName,
                     IsFnActive = s.IsFnActive,
-                    Title = s.Title,
+                    Title = s.Title ?? string.Empty,
                     IsRuleActive = s.IsRuleActive,
                     FullPath = s.FullPath ?? string.Empty,
                     AppIcon = IconCache.Load(s.ProcessName, s.FullPath)

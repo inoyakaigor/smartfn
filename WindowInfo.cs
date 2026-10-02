@@ -8,9 +8,9 @@ namespace SmartFnKeys
     {
         private bool _isFnActive;
         private bool _isRuleActive;
-        private string _title;
+        private string _title = string.Empty;
 
-		public string ProcessName { get; set; }
+		public string ProcessName { get; set; } = string.Empty;
         public string Title
 		{
 			get => _title;
@@ -20,7 +20,7 @@ namespace SmartFnKeys
 				OnPropertyChanged();
 			}
 		}
-		public string FullPath { get; set; }
+		public string FullPath { get; set; } = string.Empty;
         public bool IsFnActive {
             get => _isFnActive;
             set {
