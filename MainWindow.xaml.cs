@@ -68,10 +68,8 @@ namespace SmartFnKeys {
 		private int NewEventId() => Interlocked.Increment(ref _focusEventCounter);
 
 		private static readonly SemaphoreSlim DecisionLogLock = new(1, 1);
-		private static readonly string DecisionLogDirectory = Path.Combine(
-			Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-			"Igor Zviagintsev");
-		private static readonly string DecisionLogPath = Path.Combine(DecisionLogDirectory, "decision-log.jsonl");
+		private static readonly string DecisionLogDirectory = AppPaths.DataDirectory;
+		private static readonly string DecisionLogPath = AppPaths.DecisionLogFile;
 		private const long DecisionLogMaxBytes = 5 * 1024 * 1024;
 		private static readonly JsonSerializerOptions DecisionLogJsonOptions = new(DecisionLogContext.Default.Options) {
 			Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,

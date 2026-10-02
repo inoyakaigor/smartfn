@@ -25,12 +25,9 @@ namespace SmartFnKeys
 			return options;
 		}
 
-	    private static string _saveDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "Igor Zviagintsev\\SmartFnKeys"
-        );
+	    private static string _saveDirectory => AppPaths.DataDirectory;
 
-        private static string SaveFileName => Path.Combine(_saveDirectory, "settings.json");
+        private static string SaveFileName => AppPaths.SettingsFile;
 
 		private static readonly TimeSpan SaveDebounce = TimeSpan.FromMilliseconds(500);
 		private static CancellationTokenSource? _pendingSave;

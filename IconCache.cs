@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -16,9 +16,7 @@ namespace SmartFnKeys
 	/// </summary>
 	internal static class IconCache
 	{
-		private static readonly string CacheDirectory = Path.Combine(
-			Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-			"Igor Zviagintsev", "SmartFnKeys", "icons");
+		private static string CacheDirectory => AppPaths.IconCacheDirectory;
 
 		private static string CachePathFor(string processName) {
 			var name = new string(processName.ToLowerInvariant()
