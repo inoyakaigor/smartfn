@@ -31,11 +31,6 @@ using WinRT.Interop;
 
 namespace SmartFnKeys {
 	public sealed partial class MainWindow : Window {
-		// Константы Win32
-		private const uint WM_SETICON = 0x0080;
-		private const int ICON_SMALL = 0;
-		private const int ICON_BIG = 1;
-
 		// Держим ссылки: AppWindow.SetIcon не владеет HICON — если Icon соберёт GC,
 		// его финализатор вызовет DestroyIcon и иконка окна отвалится. Трей-иконку держим
 		// по той же причине и освобождаем вместе с окном.
@@ -43,8 +38,6 @@ namespace SmartFnKeys {
 		private Icon? _trayIcon;
 
 		// Константы из Win32 API
-		private const uint EVENT_SYSTEM_MINIMIZESTART = 0x0016;
-		private const uint EVENT_SYSTEM_MINIMIZEEND = 0x0017;
 		private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
 		private const uint WINEVENT_OUTOFCONTEXT = 0;
 
@@ -57,8 +50,6 @@ namespace SmartFnKeys {
 
 		private IntPtr _previousFocusedWindow = IntPtr.Zero;
 		private string _previousFocusedTitle = "Unknown"; // Добавь это поле в начало класса
-		//private bool _previousFnState = false;
-		List<WindowInfo> _windowFnStatuses = new List<WindowInfo>();
 		ObservableCollection<WindowInfo> _settings = new ObservableCollection<WindowInfo>();
 		public ObservableCollection<string> LogLines { get; set; } = new ObservableCollection<string>();
 
@@ -175,7 +166,6 @@ namespace SmartFnKeys {
 			// успевает построиться на пустой коллекции, и x:Bind не доставляет значение
 			// в CheckBox.IsChecked (bool?) — чекбокс остаётся в неопределённом состоянии.
 			LoadSettings();
-			//Activated += MainWindow_Activated;
 			StartListening();
 			// Подписываемся на закрытие окна
 			Closed += MainWindow_Closed;
@@ -189,9 +179,6 @@ namespace SmartFnKeys {
 			_windowIcon?.Dispose();
 			_trayIcon?.Dispose();
 		}
-
-		[DllImport("user32.dll", CharSet = CharSet.Auto)]
-		private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
 		private void SetIcons() {
 			// Имя ресурса задаётся через LogicalName в csproj и регистрозависимо.
@@ -214,31 +201,6 @@ namespace SmartFnKeys {
 			}
 		}
 
-		private async void MainWindow_Activated(object sender, WindowActivatedEventArgs args) {
-			// Отписываемся, чтобы код сработал только один раз при запуске
-			Activated -= MainWindow_Activated;
-
-			LoadCurrentState();
-			RefreshWindows(); // Не забываем загрузить наш список процессов
-		}
-
-		public async void SwitchFnStatus_Click(object sender, RoutedEventArgs e) {
-			try {
-				//SwitchFnStatus.IsEnabled = false;
-
-				await _fnLock.ToggleAsync();
-
-				var state = await _fnLock.GetStateAsync();
-
-				Title = $"Current status: {state}";
-			} catch (Exception ex) {
-				Title = $"Error: {ex.Message}";
-			} finally {
-
-				//SwitchFnStatus.IsEnabled = true;
-			}
-		}
-
 		private async void LoadCurrentState() {
 			if (WinRT.Interop.WindowNative.GetWindowHandle(this) == IntPtr.Zero) {
 				return;
@@ -255,10 +217,6 @@ namespace SmartFnKeys {
 
 				Title = $"Smart Fn Keys | Error: {ex.Message}";
 			}
-		}
-
-		public void RefreshWindows(object? sender = null, RoutedEventArgs? e = null) {
-			WindowsListView.ItemsSource = _settings;
 		}
 
 		[DllImport("user32.dll")]
@@ -320,19 +278,8 @@ namespace SmartFnKeys {
 				return;
 			}
 
-			// 3. Получаем заголовок окна
-			//StringBuilder titleBuilder = new StringBuilder(256);
-			//WindowsList.GetWindowText(hWnd, titleBuilder, 256);
-			//string title = titleBuilder.ToString();
-
 			if (eventType == EVENT_SYSTEM_FOREGROUND) {
 				ProcessWindows(hWnd, NewEventId());
-			} else if (eventType == EVENT_SYSTEM_MINIMIZESTART) {
-				//WriteLog($"Окно {title} сворачивается. Хэндл: {hWnd}");
-				// Здесь можно вызвать вашу логику SmartFn
-			} else if (eventType == EVENT_SYSTEM_MINIMIZEEND) {
-				//WriteLog($"Окно {title} разворачивается. Хэндл: {hWnd}");
-				// Здесь можно вызвать вашу логику SmartFn
 			}
 		}
 
@@ -582,9 +529,6 @@ namespace SmartFnKeys {
 
 				// Сохраняем новое правило на диск
 				await Settings.SaveSettings(_settings.ToList());
-
-				// Обновляем отображение в главном окне
-				RefreshWindows();
 
 				// Применяем правило к текущему окну, если оно соответствует новому правилу.
 				// forceRecheck: true — иначе ProcessWindows сразу выйдет по проверке "то же самое окно",
