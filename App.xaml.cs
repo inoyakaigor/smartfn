@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -35,6 +36,13 @@ namespace SmartFnKeys
         public App()
         {
             InitializeComponent();
+
+            // Последний рубеж: приложение живёт в трее часами, и необработанное исключение
+            // в любом обработчике события убило бы его молча, без следа для пользователя.
+            UnhandledException += (s, e) => {
+                e.Handled = true;
+                Debug.WriteLine($"Необработанное исключение: {e.Exception}");
+            };
         }
 
         /// <summary>

@@ -369,7 +369,24 @@ namespace SmartFnKeys {
 			pending.Clear();
 		}
 
+		// async void: исключение отсюда поймать некому, оно уронит процесс. Драйвер Lenovo
+		// может перестать отвечать в любой момент (а на не-Lenovo его нет вовсе), поэтому
+		// вся работа идёт в Task-методе под try, а наружу торчит только эта обёртка.
 		private async void ProcessWindows(IntPtr hWnd, int eventId, string reason = "focus-changed", bool forceRecheck = false) {
+			try {
+				await ProcessWindowsAsync(hWnd, eventId, reason, forceRecheck);
+			} catch (Exception ex) {
+				LogDecision(eventId, "process-windows-failed", $"Обработка окна прервана ошибкой: {ex.Message}",
+					new DecisionLogEntry {
+						Hwnd = hWnd.ToInt64(),
+						Reason = reason,
+						ExceptionType = ex.GetType().Name,
+						ExceptionMessage = ex.Message
+					});
+			}
+		}
+
+		private async Task ProcessWindowsAsync(IntPtr hWnd, int eventId, string reason, bool forceRecheck) {
 			// Записи этого события копятся здесь: в файл уйдут, только если состояние Fn изменится.
 			var pending = new List<DecisionLogEntry>();
 
