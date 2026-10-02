@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SmartFnKeys
@@ -30,6 +31,32 @@ namespace SmartFnKeys
         );
 
         private static string SaveFileName => Path.Combine(_saveDirectory, "settings.json");
+
+		private static readonly TimeSpan SaveDebounce = TimeSpan.FromMilliseconds(500);
+		private static CancellationTokenSource? _pendingSave;
+
+		/// <summary>
+		/// Сохраняет настройки не раньше чем через полсекунды после последнего вызова.
+		/// Заголовок правила редактируется в TextBox с обработчиком TextChanged, то есть
+		/// без задержки файл переписывался бы на каждый введённый символ.
+		/// </summary>
+		public static void SaveSettingsDebounced(List<WindowInfo> list) {
+			_pendingSave?.Cancel();
+			_pendingSave = new CancellationTokenSource();
+
+			var token = _pendingSave.Token;
+			var snapshot = list.ToList();
+
+			_ = Task.Run(async () => {
+				try {
+					await Task.Delay(SaveDebounce, token);
+					await SaveSettings(snapshot);
+				} catch (TaskCanceledException) {
+					// Пришёл следующий вызов — сохранит он.
+				}
+			});
+		}
+
 		public static async Task SaveSettings(List<WindowInfo> list) {
 			try
 			{
@@ -52,7 +79,12 @@ namespace SmartFnKeys
 					IconCache.Store(w.ProcessName, w.FullPath);
 
 				string json = JsonSerializer.Serialize(settings, _JSONoptions);
-				await File.WriteAllTextAsync(SaveFileName, json);
+
+				// Пишем через временный файл: прямая перезапись оставила бы обрезанный
+				// settings.json, если приложение закроют или оно упадёт посреди записи.
+				var tempFile = SaveFileName + ".tmp";
+				await File.WriteAllTextAsync(tempFile, json);
+				File.Move(tempFile, SaveFileName, true);
 			}
 			catch (Exception ex) {
 				Debug.WriteLine(ex);

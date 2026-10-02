@@ -531,11 +531,11 @@ namespace SmartFnKeys {
 					new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title, IsFnActive = rule.IsFnActive });
 			}
 
-			Settings.SaveSettings(_settings.ToList());
+			Settings.SaveSettingsDebounced(_settings.ToList());
 		}
 
-		public async void SaveSettings(object sender, TextChangedEventArgs e) {
-			await Settings.SaveSettings(_settings.ToList());
+		public void SaveSettings(object sender, TextChangedEventArgs e) {
+			Settings.SaveSettingsDebounced(_settings.ToList());
 		}
 
 		private async void LoadSettings() {
@@ -609,7 +609,7 @@ namespace SmartFnKeys {
 				$"Правило для процесса {rule.ProcessName} теперь имеет статус IsRuleActive={rule.IsRuleActive}",
 				new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title, IsRuleActive = rule.IsRuleActive });
 
-			Settings.SaveSettings(_settings.ToList());
+			Settings.SaveSettingsDebounced(_settings.ToList());
 		}
 
 
