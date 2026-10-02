@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <Window
 	x:Class="SmartFnKeys.MainWindow"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -21,13 +21,19 @@
 			ToolTipText="Smart Fn Keys запущен в фоне">
 			<tb:TaskbarIcon.ContextFlyout>
 				<MenuFlyout>
-					<MenuFlyoutItem Command="{x:Bind MenuOpenCommand}" Text="Show window">
+					<MenuFlyoutItem
+						AutomationProperties.AutomationId="TrayMenuShowWindow"
+						Command="{x:Bind MenuOpenCommand}"
+						Text="Show window">
 						<MenuFlyoutItem.KeyboardAccelerators>
 							<KeyboardAccelerator Key="O" Modifiers="Control" />
 						</MenuFlyoutItem.KeyboardAccelerators>
 					</MenuFlyoutItem>
 
-					<MenuFlyoutItem Command="{x:Bind MenuHideCommand}" Text="Hide window">
+					<MenuFlyoutItem
+						AutomationProperties.AutomationId="TrayMenuHideWindow"
+						Command="{x:Bind MenuHideCommand}"
+						Text="Hide window">
 						<MenuFlyoutItem.KeyboardAccelerators>
 							<KeyboardAccelerator Key="H" Modifiers="Control" />
 						</MenuFlyoutItem.KeyboardAccelerators>
@@ -35,7 +41,10 @@
 
 					<MenuFlyoutSeparator />
 
-					<MenuFlyoutItem Command="{x:Bind MenuExitCommand}" Text="Exit">
+					<MenuFlyoutItem
+						AutomationProperties.AutomationId="TrayMenuExit"
+						Command="{x:Bind MenuExitCommand}"
+						Text="Exit">
 						<MenuFlyoutItem.KeyboardAccelerators>
 							<KeyboardAccelerator Key="E" Modifiers="Control" />
 						</MenuFlyoutItem.KeyboardAccelerators>
@@ -54,6 +63,8 @@
 				<Grid Padding="0,0,0,10">
 					<ListView
 						x:Name="LogsListView"
+						AutomationProperties.AutomationId="LogsListView"
+						AutomationProperties.Name="Decision log"
 						ItemsSource="{x:Bind LogLines}"
 						SelectionMode="None">
 
@@ -129,7 +140,11 @@
 						VerticalAlignment="Bottom"
 						Orientation="Horizontal"
 						Spacing="10">
-						<Button Click="AddRule" Style="{StaticResource AccentButtonStyle}">
+						<Button
+							AutomationProperties.AutomationId="AddRuleButton"
+							AutomationProperties.Name="Add rule"
+							Click="AddRule"
+							Style="{StaticResource AccentButtonStyle}">
 							<StackPanel Orientation="Horizontal" Spacing="8">
 								<FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE710;" />
 								<TextBlock Text="Add rule" />
@@ -144,6 +159,8 @@
 					</StackPanel>
 					<ListView
 						x:Name="WindowsListView"
+						AutomationProperties.AutomationId="RulesListView"
+						AutomationProperties.Name="Rules"
 						Grid.Row="2"
 						SelectionMode="None">
 						<ListView.ItemTemplate>
@@ -158,6 +175,8 @@
 									</Grid.ColumnDefinitions>
 									<CheckBox
 										Grid.Column="0"
+										AutomationProperties.AutomationId="RuleEnabledCheckBox"
+										AutomationProperties.Name="Rule enabled"
 										Click="RuleStatus_Clicked"
 										IsChecked="{x:Bind IsRuleActive, Mode=OneWay}" />
 									<StackPanel
@@ -178,6 +197,8 @@
 										VerticalAlignment="Center">
 										<TextBox
 											x:Name="WindowTitle"
+											AutomationProperties.AutomationId="RuleWindowTitleTextBox"
+											AutomationProperties.Name="Window title filter"
 											PlaceholderText="{x:Bind Title}"
 											Text="{x:Bind Title, Mode=TwoWay}"
 											TextChanged="SaveSettings" />
@@ -188,6 +209,8 @@
 										HorizontalAlignment="Stretch"
 										VerticalAlignment="Center">
 										<TextBox
+											AutomationProperties.AutomationId="RuleExecutablePathTextBox"
+											AutomationProperties.Name="Executable path"
 											HorizontalAlignment="Stretch"
 											PlaceholderText="{x:Bind FullPath}"
 											Text="{x:Bind FullPath, Mode=TwoWay}"
@@ -195,6 +218,8 @@
 									</StackPanel>
 									<ToggleSwitch
 										Grid.Column="4"
+										AutomationProperties.AutomationId="RuleFnStateToggle"
+										AutomationProperties.Name="Fn state when rule matches"
 										MinWidth="0"
 										HorizontalAlignment="Right"
 										IsOn="{x:Bind IsFnActive, Mode=TwoWay}"
