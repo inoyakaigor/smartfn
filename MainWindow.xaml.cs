@@ -344,10 +344,19 @@ namespace SmartFnKeys {
 		// Применяет состояние Fn, только если окно всё ещё в фокусе.
 		// Без этой проверки обработчики гонятся: Disable() ждёт подтверждения от драйвера до ~500 мс,
 		// и за это время следующее событие фокуса успевает записать своё состояние поверх.
-		private async Task ApplyFnStateAsync(IntPtr hWnd, int eventId, bool enable, bool force = false) {
+		private async Task ApplyFnStateAsync(IntPtr hWnd, int eventId, bool enable, List<DecisionLogEntry> pending, bool force = false) {
 			if (!force && WindowsList.GetForegroundWindow() != hWnd) {
+				// Аномалия: пишем сразу, минуя буфер, даже если состояние не менялось.
 				LogDecision(eventId, "stale-event", $"Окно уже не в фокусе, состояние Fn не меняем (enable={enable})",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), IsFnActive = enable });
+				return;
+			}
+
+			// Если Fn уже в нужном состоянии — ни драйвер не трогаем, ни лог не засоряем.
+			// Сверяемся с самим драйвером, а не с запомненным значением: пользователь мог
+			// переключить Fn вручную, мимо приложения.
+			if (await _fnLock.GetCurrentState() == enable) {
+				pending.Clear();
 				return;
 			}
 
@@ -355,9 +364,15 @@ namespace SmartFnKeys {
 				await _fnLock.Enable();
 			else
 				await _fnLock.Disable();
+
+			_ = AppendDecisionLogAsync(pending.ToArray());
+			pending.Clear();
 		}
 
 		private async void ProcessWindows(IntPtr hWnd, int eventId, string reason = "focus-changed", bool forceRecheck = false) {
+			// Записи этого события копятся здесь: в файл уйдут, только если состояние Fn изменится.
+			var pending = new List<DecisionLogEntry>();
+
 
 			StringBuilder titleBuilder = new StringBuilder(256);
 			WindowsList.GetWindowText(hWnd, titleBuilder, 256);
@@ -369,7 +384,7 @@ namespace SmartFnKeys {
 			// forceRecheck нужен, когда правило меняется программно (например, только что добавлено)
 			// и его нужно применить к уже сфокусированному окну, а не только к следующей смене фокуса.
 			if (!forceRecheck && _previousFocusedWindow == hWnd) {
-				LogDecision(eventId, "same-window", $"Тоже самое окно {titleShort}",
+				LogDecision(pending, eventId, "same-window", $"Тоже самое окно {titleShort}",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, Reason = reason });
 				return;
 			}
@@ -384,7 +399,7 @@ namespace SmartFnKeys {
 			// вообще и не запоминаем такое окно как предыдущее: клик по трею не должен ничего менять,
 			// а возврат в исходное окно должен обработаться как обычная смена фокуса.
 			if ((GetWindowLong(hWnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0) {
-				LogDecision(eventId, "tool-window-skipped", $"[Пропущено] Служебное окно оболочки: {className}",
+				LogDecision(pending, eventId, "tool-window-skipped", $"[Пропущено] Служебное окно оболочки: {className}",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, ClassName = className, Reason = reason });
 				return;
 			}
@@ -393,9 +408,9 @@ namespace SmartFnKeys {
 
 			// ФИЛЬТР 1: Если класс системный — мгновенно выходим, не тратя ресурсы на заголовки и процессы
 			if (SystemWindowClasses.Contains(className)) {
-				LogDecision(eventId, "system-class-filtered", $"[Выключено] Системный класс: {className}",
+				LogDecision(pending, eventId, "system-class-filtered", $"[Выключено] Системный класс: {className}",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, ClassName = className, Reason = reason });
-				await ApplyFnStateAsync(hWnd, eventId, false, forceRecheck);
+				await ApplyFnStateAsync(hWnd, eventId, false, pending, forceRecheck);
 				return;
 			}
 
@@ -403,9 +418,9 @@ namespace SmartFnKeys {
 			string? processName = GetProcessNameByHWnd(hWnd);
 
 			if (processName == null) {
-				LogDecision(eventId, "process-name-unavailable", "[Выключено] Не удалось определить имя процесса",
+				LogDecision(pending, eventId, "process-name-unavailable", "[Выключено] Не удалось определить имя процесса",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, ClassName = className, Reason = reason });
-				await ApplyFnStateAsync(hWnd, eventId, false, forceRecheck);
+				await ApplyFnStateAsync(hWnd, eventId, false, pending, forceRecheck);
 				return;
 			}
 
@@ -413,15 +428,15 @@ namespace SmartFnKeys {
 				processName.Equals("SearchHost.exe", StringComparison.OrdinalIgnoreCase) ||
 				processName.Equals("UserSSCtrl.exe", StringComparison.OrdinalIgnoreCase) ||
 				processName.Equals("ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase)) {
-				LogDecision(eventId, "system-exe-filtered", $"[Выключено] Системный exe: {processName}",
+				LogDecision(pending, eventId, "system-exe-filtered", $"[Выключено] Системный exe: {processName}",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), ProcessName = processName, Title = titleShort, Reason = reason });
-				await ApplyFnStateAsync(hWnd, eventId, false, forceRecheck);
+				await ApplyFnStateAsync(hWnd, eventId, false, pending, forceRecheck);
 				return;
 			}
 
 			bool currentState = await _fnLock.GetCurrentState();
 
-			LogDecision(eventId, "focus-changed",
+			LogDecision(pending, eventId, "focus-changed",
 				$"\n[Смена фокуса] {processName} | Окно: {_previousFocusedTitle} → {titleShort}; Текущий стейт {currentState}",
 				new DecisionLogEntry { Hwnd = hWnd.ToInt64(), ProcessName = processName, PreviousTitle = _previousFocusedTitle, Title = titleShort, CurrentFnLockOn = currentState, Reason = reason });
 
@@ -456,31 +471,31 @@ namespace SmartFnKeys {
 						   title.Contains(r.Title, StringComparison.OrdinalIgnoreCase))
 					   ?? rulesForProcess.FirstOrDefault(r => string.IsNullOrWhiteSpace(r.Title));
 
-			LogDecision(eventId, "rule-lookup",
+			LogDecision(pending, eventId, "rule-lookup",
 				$"Поиск правила для {processName}: кандидатов {candidates.Count}, выбрано: {(string.IsNullOrEmpty(rule?.Title) ? "(без Title)" : rule.Title)}",
 				new DecisionLogEntry { ProcessName = processName, Title = titleShort, Candidates = candidates, MatchedRuleTitle = rule?.Title });
 
 			if (rule == null) {
-				LogDecision(eventId, "rule-not-found", $"Правило для {processName} не найдено -> Отключаем Fn",
+				LogDecision(pending, eventId, "rule-not-found", $"Правило для {processName} не найдено -> Отключаем Fn",
 					new DecisionLogEntry { ProcessName = processName, Title = titleShort });
-				await ApplyFnStateAsync(hWnd, eventId, false, forceRecheck);
+				await ApplyFnStateAsync(hWnd, eventId, false, pending, forceRecheck);
 				return;
 			}
 
 			if (!rule.IsRuleActive) {
-				LogDecision(eventId, "rule-inactive", $"Автоматика для {rule.ProcessName} отключена пользователем (IsRuleActive == false)",
+				LogDecision(pending, eventId, "rule-inactive", $"Автоматика для {rule.ProcessName} отключена пользователем (IsRuleActive == false)",
 					new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title });
 				return;
 			}
 
-			LogDecision(eventId, "rule-applied",
+			LogDecision(pending, eventId, "rule-applied",
 				$"Применяем правило: {rule.ProcessName} | title=\"{rule.Title}\" | IsFnActive={rule.IsFnActive}",
 				new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title, IsFnActive = rule.IsFnActive });
 
 			if (rule.IsFnActive) {
-				await ApplyFnStateAsync(hWnd, eventId, true, forceRecheck);
+				await ApplyFnStateAsync(hWnd, eventId, true, pending, forceRecheck);
 			} else {
-				await ApplyFnStateAsync(hWnd, eventId, false, forceRecheck);
+				await ApplyFnStateAsync(hWnd, eventId, false, pending, forceRecheck);
 			}
 
 			LoadCurrentState();
@@ -604,6 +619,20 @@ namespace SmartFnKeys {
 		// строка = один JSON-объект с eventId, stage и произвольными структурированными данными.
 		// Все decision-log записи одного переключения фокуса используют общий eventId,
 		// так что по нему можно восстановить всю цепочку "почему правило не сработало".
+		// Запись в буфер события: уйдёт в файл только если событие изменит состояние Fn.
+		private void LogDecision(List<DecisionLogEntry> pending, int eventId, string stage, string humanMessage, DecisionLogEntry? details = null) {
+#if DEBUG
+			WriteLog(humanMessage);
+
+			pending.Add((details ?? new DecisionLogEntry()) with {
+				Ts = DateTime.Now.ToString("O"),
+				EventId = eventId,
+				Stage = stage,
+				Message = humanMessage
+			});
+#endif
+		}
+
 		private void LogDecision(int eventId, string stage, string humanMessage, DecisionLogEntry? details = null) {
 #if DEBUG
 			WriteLog(humanMessage);
@@ -619,9 +648,14 @@ namespace SmartFnKeys {
 #endif
 		}
 
-		private async Task AppendDecisionLogAsync(DecisionLogEntry entry) {
+		private Task AppendDecisionLogAsync(DecisionLogEntry entry) => AppendDecisionLogAsync(new[] { entry });
+
+		private async Task AppendDecisionLogAsync(IReadOnlyList<DecisionLogEntry> entries) {
+			if (entries.Count == 0)
+				return;
+
 			try {
-				var json = JsonSerializer.Serialize(entry, DecisionLogJsonOptions);
+				var json = string.Concat(entries.Select(e => JsonSerializer.Serialize(e, DecisionLogJsonOptions) + Environment.NewLine));
 
 				await DecisionLogLock.WaitAsync().ConfigureAwait(false);
 				try {
@@ -631,7 +665,7 @@ namespace SmartFnKeys {
 					if (File.Exists(DecisionLogPath) && new FileInfo(DecisionLogPath).Length > DecisionLogMaxBytes)
 						File.Move(DecisionLogPath, DecisionLogPath + ".old", true);
 
-					await File.AppendAllTextAsync(DecisionLogPath, json + Environment.NewLine).ConfigureAwait(false);
+					await File.AppendAllTextAsync(DecisionLogPath, json).ConfigureAwait(false);
 				} finally {
 					DecisionLogLock.Release();
 				}
