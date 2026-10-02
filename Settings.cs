@@ -42,8 +42,14 @@ namespace SmartFnKeys
 					w.Title,
 					w.ProcessName,
 					w.IsFnActive,
-					w.IsRuleActive
+					w.IsRuleActive,
+					w.FullPath
 				)).ToList();
+
+				// Иконку складываем в кеш, пока путь к exe заведомо живой: к следующему
+				// запуску приложение могут удалить, а иконка в списке правил нужна всё равно.
+				foreach (var w in list)
+					IconCache.Store(w.ProcessName, w.FullPath);
 
 				string json = JsonSerializer.Serialize(settings, _JSONoptions);
 				await File.WriteAllTextAsync(SaveFileName, json);
@@ -75,8 +81,8 @@ namespace SmartFnKeys
                     IsFnActive = s.IsFnActive,
                     Title = s.Title,
                     IsRuleActive = s.IsRuleActive,
-                    FullPath = string.Empty,
-                    AppIcon = null
+                    FullPath = s.FullPath ?? string.Empty,
+                    AppIcon = IconCache.Load(s.ProcessName, s.FullPath)
                 }).ToList();
             } catch (Exception ex)
             {
