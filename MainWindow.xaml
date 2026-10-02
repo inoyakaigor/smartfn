@@ -233,29 +233,19 @@
 				</TabViewItem.IconSource>
 				<StackPanel Padding="40" Spacing="10">
 					<TextBlock
-						FontSize="14"
-						FontWeight="SemiBold"
-						Foreground="AntiqueWhite"
+						Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+						Style="{StaticResource BodyStrongTextBlockStyle}"
 						Text="{x:Bind AppVersion}" />
-					<TextBlock
-						FontSize="18"
-						FontWeight="SemiBold"
-						Text="Made with ❤️ by Igor «InoY» Zviagintsev" />
-					<!--
-						TextBlock
-						FontSize="16"
-						Foreground="{ThemeResource SystemControlForegroundAccentBrush}"
-						Text="" /
-					-->
-					<TextBlock FontSize="14">
+					<TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Made with ❤️ by Igor «InoY» Zviagintsev" />
+					<TextBlock Style="{StaticResource BodyTextBlockStyle}">
 						<Hyperlink NavigateUri="https://inoy.dev">
 							inoy.dev
 						</Hyperlink>
 					</TextBlock>
 					<TextBlock
 						Margin="0,20,0,0"
-						FontSize="12"
-						Foreground="Gray"
+						Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+						Style="{StaticResource CaptionTextBlockStyle}"
 						Text="Lenovo is trademark of Lenovo Group Limited" />
 				</StackPanel>
 			</TabViewItem>
