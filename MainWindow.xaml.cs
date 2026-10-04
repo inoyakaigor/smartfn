@@ -20,6 +20,7 @@ using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 using SmartFnKeys.Hardware;
 
@@ -51,7 +52,12 @@ namespace SmartFnKeys {
 		private IntPtr _previousFocusedWindow = IntPtr.Zero;
 		private string _previousFocusedTitle = "Unknown"; // Добавь это поле в начало класса
 		ObservableCollection<WindowInfo> _settings = new ObservableCollection<WindowInfo>();
-		public ObservableCollection<string> LogLines { get; set; } = new ObservableCollection<string>();
+
+		// Лог в UI держим ограниченным: приложение живёт в трее сутками, без лимита
+		// туда набегают десятки тысяч строк.
+		private const int LogBufferLimit = 2000;
+		private readonly Queue<string> _logBuffer = new();
+		private ScrollViewer? _logScrollViewer;
 
 		// Сквозной номер события — объединяет все decision-log записи одного действия
 		// (смена фокуса, добавление правила, переключение тумблера в UI и т.п.), чтобы
@@ -549,20 +555,49 @@ namespace SmartFnKeys {
 		public void WriteLog(string message) {
 		#if DEBUG
 			DispatcherQueue.TryEnqueue(() => {
-				// 2. Формируем строку лога
-				string logEntry = $"[{DateTime.Now:HH:mm:ss}] {message}";
+				_logBuffer.Enqueue($"[{DateTime.Now:HH:mm:ss}] {message}");
 
-				// 3. Добавляем в коллекцию (ListView обновится автоматически)
-				LogLines.Add(logEntry);
+				while (_logBuffer.Count > LogBufferLimit) {
+					_logBuffer.Dequeue();
+				}
 
-				// 4. Реализация автоскролла к последней строке
-				// Проверяем, что в коллекции есть элементы, и скроллим к последнему
-				if (LogLines.Count > 0) {
-					LogsListView.ScrollIntoView(LogLines[LogLines.Count - 1]);
+				LogsTextBox.Text = string.Join(Environment.NewLine, _logBuffer);
+
+				// Автоскролл: у ReadOnly TextBox без фокуса ни Select, ни ScrollIntoView не
+				// двигают содержимое, поэтому берём ScrollViewer из его шаблона напрямую.
+				// Шаблон применяется не сразу, так что ищем, пока не найдём.
+				_logScrollViewer ??= FindScrollViewer(LogsTextBox);
+
+				if (_logScrollViewer is not null) {
+					// Без UpdateLayout ExtentHeight ещё не знает о только что заданном тексте.
+					LogsTextBox.UpdateLayout();
+					_logScrollViewer.ChangeView(null, _logScrollViewer.ExtentHeight, null, true);
 				}
 			});
 		#endif
 		}
+
+#if DEBUG
+		private static ScrollViewer? FindScrollViewer(DependencyObject root) {
+			int count = VisualTreeHelper.GetChildrenCount(root);
+
+			for (int i = 0; i < count; i++) {
+				DependencyObject child = VisualTreeHelper.GetChild(root, i);
+
+				if (child is ScrollViewer scrollViewer) {
+					return scrollViewer;
+				}
+
+				ScrollViewer? found = FindScrollViewer(child);
+
+				if (found is not null) {
+					return found;
+				}
+			}
+
+			return null;
+		}
+#endif
 
 		// Записывает один шаг принятия решения одновременно в UI-лог (человеку) и в
 		// decision-log.jsonl на диске (для последующего разбора агентом/скриптом): одна
