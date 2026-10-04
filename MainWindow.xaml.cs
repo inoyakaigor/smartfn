@@ -347,9 +347,12 @@ namespace SmartFnKeys {
 			string titleShort = title.Trim();
 			titleShort = titleShort.Length > 40 ? titleShort[..40] : titleShort;
 
+			// Сравниваем не только хэндл, но и заголовок: у браузера вкладки живут в одном окне,
+			// и при переключении вкладки правило нужно выбрать заново. По одному хэндлу мы
+			// выходили раньше времени и оставляли Fn от предыдущего приложения.
 			// forceRecheck нужен, когда правило меняется программно (например, только что добавлено)
 			// и его нужно применить к уже сфокусированному окну, а не только к следующей смене фокуса.
-			if (!forceRecheck && _previousFocusedWindow == hWnd) {
+			if (!forceRecheck && _previousFocusedWindow == hWnd && _previousFocusedTitle == titleShort) {
 				LogDecision(pending, eventId, "same-window", $"Тоже самое окно {titleShort}",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, Reason = reason });
 				return;
