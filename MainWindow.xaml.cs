@@ -315,10 +315,18 @@ namespace SmartFnKeys {
 				return;
 			}
 
-			if (enable)
-				await _fnLock.Enable();
-			else
-				await _fnLock.Disable();
+			var confirmed = enable
+				? await _fnLock.Enable()
+				: await _fnLock.Disable();
+
+			if (!confirmed) {
+				// Драйвер не подтвердил переключение за отведённые попытки. Пишем явно:
+				// иначе в логе осталось бы rule-applied, и расхождение с реальной
+				// клавиатурой выглядело бы необъяснимым.
+				LogDecision(pending, eventId, "fn-state-not-confirmed",
+					$"Драйвер не подтвердил переключение Fn (enable={enable})",
+					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), IsFnActive = enable });
+			}
 
 			_ = AppendDecisionLogAsync(pending.ToArray());
 			pending.Clear();

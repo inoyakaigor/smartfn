@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
@@ -36,17 +36,23 @@ public sealed class FnLockFeature {
 		return IsBitSet(raw, FnLockBitIndex) ? FnLockState.On : FnLockState.Off;
 	}
 
-	public async Task SetStateAsync(FnLockState state) {
+	/// <returns>
+	/// true, если драйвер подтвердил новое состояние. Отрицательный результат важен сам по
+	/// себе: драйвер принимает команду молча, и раньше неудача выглядела в логе как успех.
+	/// </returns>
+	public async Task<bool> SetStateAsync(FnLockState state) {
 		var input = state == FnLockState.On ? SetOnInput : SetOffInput;
 		await SendAsync(input).ConfigureAwait(false);
 
 		// Драйвер не гарантирует, что состояние применится мгновенно — ждём подтверждения.
 		for (var i = 0; i < VerifyRetryCount; i++) {
 			if (await GetStateAsync().ConfigureAwait(false) == state)
-				return;
+				return true;
 
 			await Task.Delay(VerifyRetryDelayMs).ConfigureAwait(false);
 		}
+
+		return false;
 	}
 
 	public async Task ToggleAsync() {
@@ -57,9 +63,9 @@ public sealed class FnLockFeature {
 	public async Task<bool> GetCurrentState()
 		=> (await GetStateAsync().ConfigureAwait(false)) == FnLockState.On;
 
-	public Task Enable() => SetStateAsync(FnLockState.On);
+	public Task<bool> Enable() => SetStateAsync(FnLockState.On);
 
-	public Task Disable() => SetStateAsync(FnLockState.Off);
+	public Task<bool> Disable() => SetStateAsync(FnLockState.Off);
 
 	private static Task<uint> SendAsync(uint input) => Task.Run(() => {
 		var handle = GetDriverHandle();
