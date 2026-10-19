@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
 	<WindowsPackageType>None</WindowsPackageType>
     <OutputType>WinExe</OutputType>
@@ -44,6 +44,20 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
   </ItemGroup>
+
+  <!--
+    Индекс ресурсов (*.pri) попадает в build-вывод, но не в publish, а без него
+    WinUI не находит скомпилированный XAML. Visual Studio запускает build-вывод, поэтому у разработчика всё работает,
+    а приложение из инсталлятора падает с XamlParseException ещё до появления окна —
+    снаружи это выглядит как "просто не запускается".
+  -->
+  <Target Name="AddXamlResourcesToPublish" BeforeTargets="ComputeResolvedFilesToPublishList">
+    <Error Condition="!Exists('$(OutDir)$(TargetName).pri')"
+           Text="Не найден $(OutDir)$(TargetName).pri. Без индекса ресурсов опубликованное приложение не сможет загрузить XAML." />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(OutDir)$(TargetName).pri" RelativePath="$(TargetName).pri" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 
   <!-- Windows App SDK тянет за собой браузерный движок и стек машинного обучения.
        Приложение не трогает ни то, ни другое, а в publish это 60 МБ из 95. -->
