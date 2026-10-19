@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -42,7 +43,37 @@ namespace SmartFnKeys
             UnhandledException += (s, e) => {
                 e.Handled = true;
                 Debug.WriteLine($"Необработанное исключение: {e.Exception}");
+                ReportCrash(e.Exception);
             };
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int MessageBox(IntPtr hWnd, string text, string caption, uint type);
+
+        /// <summary>
+        /// На машине пользователя нет ни отладчика, ни консоли: без этого приложение просто
+        /// исчезает, и причину не узнать ни нам, ни ему.
+        /// </summary>
+        private static void ReportCrash(Exception exception)
+        {
+            var text = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {exception}\n\n";
+            var path = System.IO.Path.Combine(AppPaths.DataDirectory, "crash.log");
+
+            try
+            {
+                Directory.CreateDirectory(AppPaths.DataDirectory);
+                File.AppendAllText(path, text);
+            }
+            catch (Exception writeFailure)
+            {
+                Debug.WriteLine($"Не удалось записать crash.log: {writeFailure.Message}");
+            }
+
+            // 0x10 = MB_ICONERROR. Диалог вместо тихой смерти: пользователь должен понять,
+            // что приложение упало, и знать, какой файл прислать.
+            MessageBox(IntPtr.Zero,
+                $"Smart Fn Keys hit an unexpected error.\n\n{exception.GetType().Name}: {exception.Message}\n\nDetails: {path}",
+                "Smart Fn Keys", 0x10);
         }
 
         /// <summary>
