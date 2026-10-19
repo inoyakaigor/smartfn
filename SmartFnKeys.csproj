@@ -45,15 +45,30 @@
     </PackageReference>
   </ItemGroup>
 
-  <!-- Remove specific unwanted native/runtime files from build and publish output as a fallback -->
+  <!-- Windows App SDK тянет за собой браузерный движок и стек машинного обучения.
+       Приложение не трогает ни то, ни другое, а в publish это 60 МБ из 95. -->
   <Target Name="RemoveUnwantedRuntimeFiles" AfterTargets="Build;Publish">
     <ItemGroup>
       <UnwantedFiles Include="$(TargetDir)Microsoft.Windows.AI.*" />
+      <UnwantedFiles Include="$(TargetDir)Microsoft.ML.OnnxRuntime*" />
+      <UnwantedFiles Include="$(TargetDir)onnxruntime.dll" />
+      <UnwantedFiles Include="$(TargetDir)DirectML.dll" />
       <UnwantedFiles Include="$(TargetDir)Microsoft.Web.WebView2*" />
       <UnwantedFiles Include="$(TargetDir)WebView2Loader.dll" />
+      <UnwantedFiles Include="$(TargetDir)runtimes\win-x64\native\WebView2Loader.dll" />
       <UnwantedFiles Include="$(TargetDir)Microsoft.VisualBasic.dll" />
+
+      <UnwantedFiles Include="$(PublishDir)Microsoft.Windows.AI.*" />
+      <UnwantedFiles Include="$(PublishDir)Microsoft.ML.OnnxRuntime*" />
+      <UnwantedFiles Include="$(PublishDir)onnxruntime.dll" />
+      <UnwantedFiles Include="$(PublishDir)DirectML.dll" />
+      <UnwantedFiles Include="$(PublishDir)Microsoft.Web.WebView2*" />
+      <UnwantedFiles Include="$(PublishDir)WebView2Loader.dll" />
+      <UnwantedFiles Include="$(PublishDir)runtimes\win-x64\native\WebView2Loader.dll" />
+      <UnwantedFiles Include="$(PublishDir)Microsoft.VisualBasic.dll" />
     </ItemGroup>
     <Delete Files="@(UnwantedFiles)" ContinueOnError="true" />
+    <RemoveDir Directories="$(PublishDir)runtimes" ContinueOnError="true" Condition="'$(PublishDir)' != ''" />
   </Target>
 
   <!--
@@ -84,8 +99,10 @@
   <PropertyGroup>
     <PublishReadyToRun Condition="'$(Configuration)' == 'Debug'">False</PublishReadyToRun>
     <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
-    <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
-    <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">True</PublishTrimmed>
+    <!-- Триммингу нужен self-contained, а мы публикуемся framework-dependent:
+         инсталлятор докачивает .NET и Windows App SDK, если их нет на машине.
+         Побочная польза — рефлексия в JSON снова работает штатно. -->
+    <PublishTrimmed>False</PublishTrimmed>
   </PropertyGroup>
 
 	<ItemGroup>

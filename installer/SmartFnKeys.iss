@@ -1,0 +1,168 @@
+; Inno Setup script for Smart Fn Keys.
+; Build it through installer\build.ps1 — the script publishes the app first and
+; this file reads the version straight out of the published executable.
+
+#define PublishDir "..\bin\Release\net10.0-windows10.0.19041.0\win-x64\publish"
+#define AppExe PublishDir + "\SmartFnKeys.exe"
+
+#if !FileExists(AddBackslash(SourcePath) + AppExe)
+  #error Publish output not found. Run installer\build.ps1 instead of compiling this file directly.
+#endif
+
+#define AppVersion GetVersionNumbersString(AddBackslash(SourcePath) + AppExe)
+
+[Setup]
+AppId={{8F3C1A27-5B4E-4D1A-9E62-7C0B5A9D4E11}
+AppName=Smart Fn Keys
+AppVersion={#AppVersion}
+AppVerName=Smart Fn Keys {#AppVersion}
+VersionInfoVersion={#AppVersion}
+AppPublisher=Igor Zviagintsev
+AppPublisherURL=https://inoy.dev
+AppSupportURL=https://inoy.dev
+DefaultDirName={autopf}\Smart Fn Keys
+DefaultGroupName=Smart Fn Keys
+DisableProgramGroupPage=yes
+UninstallDisplayIcon={app}\SmartFnKeys.exe
+SetupIconFile=..\Assets\SmartFn.ico
+OutputDir=..\dist
+OutputBaseFilename=SmartFnKeys-{#AppVersion}-setup
+WizardStyle=modern
+Compression=lzma2/max
+SolidCompression=yes
+
+; Program Files needs elevation; the app itself runs as a normal user.
+PrivilegesRequired=admin
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.17763
+
+; The app sits in the tray for days, so an upgrade almost always finds it running.
+CloseApplications=yes
+RestartApplications=no
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "autostart"; Description: "Start Smart Fn Keys when I sign in to Windows"; GroupDescription: "Startup"
+
+[Files]
+Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,*.xml"
+
+[Icons]
+Name: "{group}\Smart Fn Keys"; Filename: "{app}\SmartFnKeys.exe"
+Name: "{group}\Uninstall Smart Fn Keys"; Filename: "{uninstallexe}"
+
+[Registry]
+; Run key instead of a Startup shortcut: the installer owns it, so it cannot
+; survive an uninstall and keep pointing at a build that no longer exists.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; \
+    ValueName: "Smart Fn Keys"; ValueData: """{app}\SmartFnKeys.exe"""; \
+    Flags: uninsdeletevalue; Tasks: autostart
+
+[Run]
+Filename: "{app}\SmartFnKeys.exe"; Description: "Launch Smart Fn Keys"; Flags: nowait postinstall skipifsilent
+
+[Code]
+const
+  DotNetUrl = 'https://aka.ms/dotnet/10.0/dotnet-runtime-win-x64.exe';
+  DotNetFile = 'dotnet-runtime-win-x64.exe';
+  WinAppSdkUrl = 'https://aka.ms/windowsappsdk/2.0/latest/windowsappruntimeinstall-x64.exe';
+  WinAppSdkFile = 'WindowsAppRuntimeInstall-x64.exe';
+
+var
+  DownloadPage: TDownloadWizardPage;
+
+function PathPatternExists(const Pattern: String): Boolean;
+var
+  FindRec: TFindRec;
+begin
+  Result := FindFirst(ExpandConstant(Pattern), FindRec);
+  if Result then
+    FindClose(FindRec);
+end;
+
+{ SmartFnKeys.runtimeconfig.json asks for Microsoft.NETCore.App 10.0.0, and patch
+  roll-forward picks up any 10.0.x that is already there. The Desktop Runtime
+  installs this folder too, so it satisfies the check as well. }
+function DotNetRuntimeMissing: Boolean;
+begin
+  Result := not PathPatternExists('{commonpf64}\dotnet\shared\Microsoft.NETCore.App\10.*');
+end;
+
+{ The unpackaged app is bootstrapped into the Windows App SDK 2.x framework
+  package, which lands in WindowsApps under a versioned, architecture-tagged name. }
+function WindowsAppSdkMissing: Boolean;
+begin
+  Result := not PathPatternExists('{commonpf64}\WindowsApps\Microsoft.WindowsAppRuntime.2_*_x64__8wekyb3d8bbwe');
+end;
+
+function OnDownloadProgress(const Url, FileName: String; const Progress, ProgressMax: Int64): Boolean;
+begin
+  Result := True;
+end;
+
+procedure InitializeWizard;
+begin
+  DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), @OnDownloadProgress);
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if CurPageID <> wpReady then
+    Exit;
+  if not (DotNetRuntimeMissing or WindowsAppSdkMissing) then
+    Exit;
+
+  DownloadPage.Clear;
+  if DotNetRuntimeMissing then
+    DownloadPage.Add(DotNetUrl, DotNetFile, '');
+  if WindowsAppSdkMissing then
+    DownloadPage.Add(WinAppSdkUrl, WinAppSdkFile, '');
+
+  DownloadPage.Show;
+  try
+    try
+      DownloadPage.Download;
+    except
+      if not DownloadPage.AbortedByUser then
+        SuppressibleMsgBox(AddPeriod(GetExceptionMessage), mbCriticalError, MB_OK, IDOK);
+      Result := False;
+    end;
+  finally
+    DownloadPage.Hide;
+  end;
+end;
+
+{ Returns '' on success, otherwise the message shown to the user. }
+function RunPrerequisite(const FileName, Params, Title: String; var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  Result := '';
+  if not Exec(ExpandConstant('{tmp}\' + FileName), Params, '', SW_SHOWNORMAL, ewWaitUntilTerminated, ResultCode) then
+  begin
+    Result := Format('Could not start the %s installer: %s', [Title, SysErrorMessage(ResultCode)]);
+    Exit;
+  end;
+  { 3010 means installed, reboot pending — not a failure. }
+  if ResultCode = 3010 then
+    NeedsRestart := True
+  else if ResultCode <> 0 then
+    Result := Format('%s installation failed with exit code %d.', [Title, ResultCode]);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if DotNetRuntimeMissing then
+  begin
+    Result := RunPrerequisite(DotNetFile, '/install /quiet /norestart', '.NET 10 Runtime', NeedsRestart);
+    if Result <> '' then
+      Exit;
+  end;
+  if WindowsAppSdkMissing then
+    Result := RunPrerequisite(WinAppSdkFile, '--quiet', 'Windows App Runtime 2.0', NeedsRestart);
+end;
