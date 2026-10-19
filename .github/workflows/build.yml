@@ -1,0 +1,38 @@
+name: Build installer
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  installer:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # ISCC.exe is not part of the runner image; build.ps1 looks for it in the
+      # standard Program Files location that this package installs into.
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build installer
+        run: ./installer/build.ps1
+
+      # The version is the build timestamp, so the file name differs every run.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SmartFnKeys-setup
+          path: dist/*.exe
+          if-no-files-found: error
