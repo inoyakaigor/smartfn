@@ -508,6 +508,24 @@ namespace SmartFnKeys {
 			Settings.SaveSettingsDebounced(_settings.ToList());
 		}
 
+		/// <summary>
+		/// Порядок правил — это приоритет, а не оформление: среди правил одного процесса
+		/// RuleResolver берёт первое подходящее по заголовку. Поэтому новый порядок надо
+		/// сохранить так же, как любое другое изменение правила.
+		/// </summary>
+		private void RulesReordered(object sender, DragItemsCompletedEventArgs args) {
+			if (args.DropResult != Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move)
+				return;
+
+			var moved = args.Items.OfType<WindowInfo>().FirstOrDefault();
+
+			LogDecision(NewEventId(), "rules-reordered",
+				$"Правило {moved?.ProcessName} перемещено на позицию {(moved is null ? -1 : _settings.IndexOf(moved))}",
+				new DecisionLogEntry { ProcessName = moved?.ProcessName, RuleTitle = moved?.Title });
+
+			Settings.SaveSettingsDebounced(_settings.ToList());
+		}
+
 		public void WindowsListView_ToggleChanged(object sender, RoutedEventArgs e) {
 			if (sender is not ToggleSwitch toggleSwitch)
 				return;

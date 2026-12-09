@@ -140,8 +140,12 @@
 					</StackPanel>
 					<ListView
 						x:Name="WindowsListView"
+						AllowDrop="True"
 						AutomationProperties.AutomationId="RulesListView"
 						AutomationProperties.Name="Rules"
+						CanDragItems="True"
+						CanReorderItems="True"
+						DragItemsCompleted="RulesReordered"
 						Grid.Row="2"
 						SelectionMode="None">
 						<ListView.ItemTemplate>
