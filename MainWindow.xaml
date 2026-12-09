@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <Window
 	x:Class="SmartFnKeys.MainWindow"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -168,7 +168,7 @@
 											Width="16"
 											Height="16"
 											Margin="0,0,8,0"
-											Source="{x:Bind AppIcon}"
+											Source="{x:Bind AppIcon, Mode=OneWay}"
 											Stretch="Uniform" />
 										<TextBlock VerticalAlignment="Center" Text="{x:Bind ProcessName}" />
 									</StackPanel>

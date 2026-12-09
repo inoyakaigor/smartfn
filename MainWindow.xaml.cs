@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -427,9 +427,12 @@ namespace SmartFnKeys {
 
 			GetWindowThreadProcessId(hWnd, out uint processId);
 
+			string? exePath = null;
+
 			try {
 				using (Process proc = Process.GetProcessById((int)processId)) {
 					processName = proc.MainModule?.ModuleName ?? processName;
+					exePath = proc.MainModule?.FileName;
 				}
 			} catch {
 				// Игнорируем процессы, к которым нет доступа (системные) — оставляем ранее определённое имя.
@@ -441,6 +444,9 @@ namespace SmartFnKeys {
 			LogDecision(pending, eventId, "rule-lookup",
 				$"Поиск правила для {processName}: кандидатов {resolution.Candidates.Count}, выбрано: {(string.IsNullOrEmpty(rule?.Title) ? "(без Title)" : rule.Title)}",
 				new DecisionLogEntry { ProcessName = processName, Title = titleShort, Candidates = resolution.Candidates.ToList(), MatchedRuleTitle = rule?.Title });
+
+			if (rule is not null)
+				BackfillRulePath(rule, exePath, eventId, pending);
 
 			switch (resolution.Decision) {
 				case FnDecision.LeaveAsIs:
@@ -468,6 +474,26 @@ namespace SmartFnKeys {
 			LoadCurrentState();
 		}
 
+
+		/// <summary>
+		/// Правила, созданные до появления FullPath, хранят пустой путь: иконку взять неоткуда,
+		/// и сами по себе они не вылечатся — путь заполняется только диалогом добавления правила.
+		/// Окно в фокусе — момент, когда путь заведомо известен, поэтому дозаполняем здесь.
+		/// </summary>
+		private void BackfillRulePath(WindowInfo rule, string? exePath, int eventId, List<DecisionLogEntry> pending) {
+			if (string.IsNullOrWhiteSpace(exePath) || !string.IsNullOrWhiteSpace(rule.FullPath))
+				return;
+
+			rule.FullPath = exePath;
+			// Хук приходит на UI-поток, поэтому BitmapImage можно создавать прямо здесь.
+			rule.AppIcon = IconCache.Load(rule.ProcessName, exePath);
+
+			LogDecision(pending, eventId, "rule-path-backfilled",
+				$"Для правила {rule.ProcessName} восстановлен путь: {exePath}",
+				new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title });
+
+			Settings.SaveSettingsDebounced(_settings.ToList());
+		}
 
 		public void WindowsListView_ToggleChanged(object sender, RoutedEventArgs e) {
 			if (sender is not ToggleSwitch toggleSwitch)

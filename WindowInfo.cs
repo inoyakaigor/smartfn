@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -9,6 +9,8 @@ namespace SmartFnKeys
         private bool _isFnActive;
         private bool _isRuleActive;
         private string _title = string.Empty;
+        private string _fullPath = string.Empty;
+        private ImageSource? _appIcon;
 
 		public string ProcessName { get; set; } = string.Empty;
         public string Title
@@ -20,7 +22,13 @@ namespace SmartFnKeys
 				OnPropertyChanged();
 			}
 		}
-		public string FullPath { get; set; } = string.Empty;
+		public string FullPath {
+			get => _fullPath;
+			set {
+				_fullPath = value;
+				OnPropertyChanged();
+			}
+		}
         public bool IsFnActive {
             get => _isFnActive;
             set {
@@ -28,7 +36,13 @@ namespace SmartFnKeys
                 OnPropertyChanged();
             }
         } // Для состояния ToggleSwitch
-        public ImageSource? AppIcon { get; set; }
+        public ImageSource? AppIcon {
+            get => _appIcon;
+            set {
+                _appIcon = value;
+                OnPropertyChanged();
+            }
+        }
         public bool IsRuleActive
 		{
 			get => _isRuleActive;
