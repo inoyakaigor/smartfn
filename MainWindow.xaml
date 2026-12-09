@@ -227,6 +227,21 @@
 							</DataTemplate>
 						</ListView.ItemTemplate>
 					</ListView>
+					<InfoBar
+						x:Name="UndoDeleteBar"
+						AutomationProperties.AutomationId="UndoDeleteInfoBar"
+						Grid.Row="2"
+						Margin="0,0,0,12"
+						VerticalAlignment="Bottom"
+						IsOpen="False"
+						Severity="Informational">
+						<InfoBar.ActionButton>
+							<Button
+								AutomationProperties.AutomationId="UndoDeleteButton"
+								Click="UndoDelete"
+								Content="Undo" />
+						</InfoBar.ActionButton>
+					</InfoBar>
 				</Grid>
 			</TabViewItem>
 

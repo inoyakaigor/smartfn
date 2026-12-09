@@ -64,6 +64,12 @@ namespace SmartFnKeys {
 		// агент/человек мог восстановить всю цепочку по одному eventId.
 		private int _focusEventCounter;
 
+		// Удалённое правило держим до истечения таймера: Undo возвращает его на то же место.
+		private WindowInfo? _deletedRule;
+		private int _deletedRuleIndex = -1;
+		private DispatcherTimer? _undoTimer;
+		private const int UndoTimeoutSeconds = 7;
+
 		private int NewEventId() => Interlocked.Increment(ref _focusEventCounter);
 
 		private static readonly SemaphoreSlim DecisionLogLock = new(1, 1);
@@ -499,13 +505,60 @@ namespace SmartFnKeys {
 			if (sender is not FrameworkElement { DataContext: WindowInfo rule })
 				return;
 
+			_deletedRule = rule;
+			_deletedRuleIndex = _settings.IndexOf(rule);
 			_settings.Remove(rule);
+
+			ShowUndoBar(rule);
 
 			LogDecision(NewEventId(), "rule-deleted",
 				$"Правило {rule.ProcessName} (title=\"{rule.Title}\") удалено пользователем",
 				new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title });
 
 			Settings.SaveSettingsDebounced(_settings.ToList());
+		}
+
+		/// <summary>
+		/// InfoBar — не тост: сам он не закрывается и висел бы до клика по крестику.
+		/// Поэтому прячем его по таймеру, и вместе с ним истекает возможность отменить.
+		/// </summary>
+		private void ShowUndoBar(WindowInfo rule) {
+			UndoDeleteBar.Message = $"Deleted rule for {rule.ProcessName}";
+			UndoDeleteBar.IsOpen = true;
+
+			_undoTimer ??= CreateUndoTimer();
+			_undoTimer.Stop();
+			_undoTimer.Start();
+		}
+
+		private DispatcherTimer CreateUndoTimer() {
+			var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(UndoTimeoutSeconds) };
+
+			timer.Tick += (s, e) => {
+				timer.Stop();
+				UndoDeleteBar.IsOpen = false;
+				_deletedRule = null;
+			};
+
+			return timer;
+		}
+
+		private void UndoDelete(object sender, RoutedEventArgs e) {
+			_undoTimer?.Stop();
+			UndoDeleteBar.IsOpen = false;
+
+			if (_deletedRule is null)
+				return;
+
+			// Список мог измениться, пока бар был открыт, поэтому позицию ограничиваем.
+			_settings.Insert(Math.Clamp(_deletedRuleIndex, 0, _settings.Count), _deletedRule);
+
+			LogDecision(NewEventId(), "rule-delete-undone",
+				$"Удаление правила {_deletedRule.ProcessName} отменено пользователем",
+				new DecisionLogEntry { ProcessName = _deletedRule.ProcessName, RuleTitle = _deletedRule.Title });
+
+			Settings.SaveSettingsDebounced(_settings.ToList());
+			_deletedRule = null;
 		}
 
 		/// <summary>
