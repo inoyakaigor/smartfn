@@ -173,6 +173,10 @@ namespace SmartFnKeys {
 #endif
 
 
+			// Тень рисуется только при ненулевом Z. В XAML это свойство не задать:
+			// XamlCompiler из WindowsAppSDK 2.0 падает на Vector3 в атрибуте без диагностики.
+			UndoDeleteBar.Translation = new System.Numerics.Vector3(0, 0, 32);
+
 			SetIcons();
 			// ItemsSource назначает только LoadSettings: при двух назначениях подряд список
 			// успевает построиться на пустой коллекции, и x:Bind не доставляет значение

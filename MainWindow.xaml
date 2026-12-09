@@ -88,7 +88,6 @@
 						<RowDefinition Height="Auto" />
 						<RowDefinition Height="Auto" />
 						<RowDefinition Height="*" />
-						<RowDefinition Height="Auto" />
 					</Grid.RowDefinitions>
 					<Grid Grid.Row="1" Padding="12,10,12,10">
 						<Grid.ColumnDefinitions>
@@ -228,15 +227,26 @@
 							</DataTemplate>
 						</ListView.ItemTemplate>
 					</ListView>
-					<!--  Фон задан явно: поверх acrylic-подложки штатная заливка InfoBar просвечивает  -->
+					<!--
+						Тост: плавает поверх списка по центру снизу и живёт семь секунд. Фон задан явно —
+						штатная заливка InfoBar поверх acrylic-подложки окна просвечивает насквозь.
+					-->
 					<InfoBar
 						x:Name="UndoDeleteBar"
+						MaxWidth="520"
+						HorizontalAlignment="Center"
+						VerticalAlignment="Bottom"
 						AutomationProperties.AutomationId="UndoDeleteInfoBar"
 						Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
-						Grid.Row="3"
-						Margin="0,12,0,0"
+						BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+						CornerRadius="8"
+						Grid.Row="2"
+						Margin="0,0,0,24"
 						IsOpen="False"
 						Severity="Informational">
+						<InfoBar.Shadow>
+							<ThemeShadow />
+						</InfoBar.Shadow>
 						<InfoBar.ActionButton>
 							<Button
 								AutomationProperties.AutomationId="UndoDeleteButton"
