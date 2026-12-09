@@ -147,6 +147,18 @@
 						<ListView.ItemTemplate>
 							<DataTemplate x:DataType="local:WindowInfo">
 								<Grid Padding="0,4">
+									<Grid.ContextFlyout>
+										<MenuFlyout>
+											<MenuFlyoutItem
+												AutomationProperties.AutomationId="DeleteRuleMenuItem"
+												Click="DeleteRule"
+												Text="Delete rule">
+												<MenuFlyoutItem.Icon>
+													<SymbolIcon Symbol="Delete" />
+												</MenuFlyoutItem.Icon>
+											</MenuFlyoutItem>
+										</MenuFlyout>
+									</Grid.ContextFlyout>
 									<Grid.ColumnDefinitions>
 										<ColumnDefinition Width="50" />
 										<ColumnDefinition Width="150" />

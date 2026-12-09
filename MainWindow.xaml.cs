@@ -495,6 +495,19 @@ namespace SmartFnKeys {
 			Settings.SaveSettingsDebounced(_settings.ToList());
 		}
 
+		private void DeleteRule(object sender, RoutedEventArgs e) {
+			if (sender is not FrameworkElement { DataContext: WindowInfo rule })
+				return;
+
+			_settings.Remove(rule);
+
+			LogDecision(NewEventId(), "rule-deleted",
+				$"Правило {rule.ProcessName} (title=\"{rule.Title}\") удалено пользователем",
+				new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title });
+
+			Settings.SaveSettingsDebounced(_settings.ToList());
+		}
+
 		public void WindowsListView_ToggleChanged(object sender, RoutedEventArgs e) {
 			if (sender is not ToggleSwitch toggleSwitch)
 				return;
