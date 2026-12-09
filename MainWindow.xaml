@@ -88,6 +88,7 @@
 						<RowDefinition Height="Auto" />
 						<RowDefinition Height="Auto" />
 						<RowDefinition Height="*" />
+						<RowDefinition Height="Auto" />
 					</Grid.RowDefinitions>
 					<Grid Grid.Row="1" Padding="12,10,12,10">
 						<Grid.ColumnDefinitions>
@@ -227,12 +228,13 @@
 							</DataTemplate>
 						</ListView.ItemTemplate>
 					</ListView>
+					<!--  Фон задан явно: поверх acrylic-подложки штатная заливка InfoBar просвечивает  -->
 					<InfoBar
 						x:Name="UndoDeleteBar"
 						AutomationProperties.AutomationId="UndoDeleteInfoBar"
-						Grid.Row="2"
-						Margin="0,0,0,12"
-						VerticalAlignment="Bottom"
+						Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
+						Grid.Row="3"
+						Margin="0,12,0,0"
 						IsOpen="False"
 						Severity="Informational">
 						<InfoBar.ActionButton>
