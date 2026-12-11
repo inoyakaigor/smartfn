@@ -82,8 +82,25 @@ namespace SmartFnKeys
         /// <param name="args">Details about the launch request and process.</param>
         protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
+            // Повторный запуск не открывает второе окно, а показывает уже работающее:
+            // приложение живёт в трее, и клик по ярлыку из меню «Пуск» выглядит для
+            // пользователя именно как просьба открыть окно.
+            if (!SingleInstance.TryClaim(ActivateRunningWindow))
+            {
+                Exit();
+                return;
+            }
+
             _window = new MainWindow();
             _window.Activate();
+        }
+
+        /// <summary>
+        /// Сигнал приходит в фоновом потоке, а окно принадлежит потоку UI.
+        /// </summary>
+        private void ActivateRunningWindow()
+        {
+            _window?.DispatcherQueue.TryEnqueue(() => _window.Activate());
         }
     }
 }
