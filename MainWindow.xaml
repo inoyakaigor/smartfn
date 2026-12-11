@@ -243,7 +243,11 @@
 					<SymbolIconSource Symbol="Contact" />
 				</TabViewItem.IconSource>
 				<StackPanel Padding="40" Spacing="10">
-					<TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Settings" />
+					<TextBlock
+						FontSize="30"
+						FontWeight="Light"
+						Style="{StaticResource TitleTextBlockStyle}"
+						Text="Settings" />
 					<CheckBox
 						x:Name="ShowLogsTabCheckBox"
 						AutomationProperties.AutomationId="ShowLogsTabCheckBox"
@@ -251,7 +255,9 @@
 						Content="Show logs tab" />
 					<TextBlock
 						Margin="0,20,0,0"
-						Style="{StaticResource SubtitleTextBlockStyle}"
+						FontSize="30"
+						FontWeight="Light"
+						Style="{StaticResource TitleTextBlockStyle}"
 						Text="Credits" />
 					<TextBlock
 						Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
