@@ -21,8 +21,13 @@ Get-Process -Name 'SmartFnKeys' -ErrorAction SilentlyContinue | ForEach-Object {
 if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
 
 Write-Host 'Publishing...'
+# PublishDir задаём явно. Иначе путь берётся из Properties\PublishProfiles\win-x64.pubxml,
+# а он игнорируется гитом (*.pubxml) и до CI не доезжает: там publish уходит в
+# bin\x64\Release\... мимо пути, который ждёт SmartFnKeys.iss. Слеш в конце прямой —
+# обратный съел бы закрывающую кавычку при передаче аргумента.
 dotnet publish (Join-Path $repo 'SmartFnKeys.csproj') `
     -c Release -r win-x64 --self-contained false -p:Platform=x64 `
+    "-p:PublishDir=$publishDir/" `
     --nologo -v minimal
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE" }
 
