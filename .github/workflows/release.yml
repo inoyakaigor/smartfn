@@ -1,0 +1,57 @@
+# Релизом становится последняя успешная сборка за сутки — отдельная сборка не
+# запускается, берётся артефакт уже проверенного прогона build.yml.
+name: Nightly release
+
+on:
+  schedule:
+    # 21:00 UTC. Часовой пояс значения не имеет: важно только, что раз в сутки.
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  # Нужно, чтобы дотянуться до артефакта чужого прогона.
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Find the last successful installer build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow build.yml \
+                 --branch master --status success --limit 1 \
+                 --json databaseId -q '.[0].databaseId')
+          if [ -z "$id" ]; then
+            echo "Успешных сборок нет — релизить нечего."
+            exit 1
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: SmartFnKeys-setup
+          run-id: ${{ steps.build.outputs.id }}
+          github-token: ${{ github.token }}
+
+      # Версия — отметка времени сборки, поэтому тег уникален для каждого прогона.
+      # Если за сутки не было коммитов, тег уже существует, и шаг молча выходит:
+      # повторный релиз той же сборки ничего не добавляет.
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=$(ls SmartFnKeys-*-setup.exe)
+          tag="v$(echo "$file" | sed -E 's/^SmartFnKeys-(.*)-setup\.exe$/\1/')"
+
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Релиз $tag уже выпущен — новых сборок за сутки не было."
+            exit 0
+          fi
+
+          gh release create "$tag" "$file" --repo "$GITHUB_REPOSITORY" \
+            --title "Smart Fn Keys $tag" --generate-notes
