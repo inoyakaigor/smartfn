@@ -245,10 +245,24 @@ namespace SmartFnKeys {
 			);
 
 			if (_hookHandle == IntPtr.Zero) {
-				Debug.WriteLine("КРИТИЧЕСКАЯ ОШИБКА: Не удалось установить системный хук!");
-			} else {
-				Debug.WriteLine($"Хук успешно запущен. Хэндл: {_hookHandle}");
+				// Без хука приложение не узнаёт о смене фокуса: висит в трее, показывает
+				// правила и не делает ничего. Снаружи это неотличимо от «программа не
+				// работает», а причина до сих пор была видна только под отладчиком.
+				LogDecision(NewEventId(), "hook-failed",
+					"Could not install the foreground window hook. Fn Lock will not switch automatically.");
+
+				// 0x30 = MB_ICONWARNING. Диалог, а не только запись в логе: вкладка с логами
+				// скрыта по умолчанию, и никто не пойдёт её включать, не зная, что что-то сломалось.
+				App.MessageBox(IntPtr.Zero,
+					"Smart Fn Keys could not install the system hook that tracks the focused window.\n\n" +
+					"The app keeps running, but Fn Lock will not switch by itself. Restarting the app usually helps.\n\n" +
+					$"Details: {DecisionLogPath}",
+					"Smart Fn Keys", 0x30);
+
+				return;
 			}
+
+			LogDecision(NewEventId(), "hook-started", $"Foreground window hook is active (handle {_hookHandle}).");
 		}
 
 		public void StopListening() {
@@ -706,7 +720,6 @@ namespace SmartFnKeys {
 
 
 		public void WriteLog(string message) {
-		#if DEBUG
 			DispatcherQueue.TryEnqueue(() => {
 				_logBuffer.Enqueue($"[{DateTime.Now:HH:mm:ss}] {message}");
 
@@ -727,10 +740,8 @@ namespace SmartFnKeys {
 					_logScrollViewer.ChangeView(null, _logScrollViewer.ExtentHeight, null, true);
 				}
 			});
-		#endif
 		}
 
-#if DEBUG
 		private static ScrollViewer? FindScrollViewer(DependencyObject root) {
 			int count = VisualTreeHelper.GetChildrenCount(root);
 
@@ -750,16 +761,22 @@ namespace SmartFnKeys {
 
 			return null;
 		}
-#endif
 
 		// Записывает один шаг принятия решения одновременно в UI-лог (человеку) и в
+		// Лог собирается в любой конфигурации, не только в DEBUG. Раньше вся эта пара
+		// методов компилировалась в пустоту вне отладочной сборки, то есть у пользователя
+		// не было ни вкладки с содержимым, ни файла — ровно там, где разбирать проблему
+		// нечем, кроме них. Вкладка и так скрыта по умолчанию, платить за неё нечем.
+		//
+		// ponytail: файл растёт без ограничения. Запись идёт только при смене состояния Fn,
+		// так что это единицы мегабайт в год; появится жалоба — добавить ротацию по размеру.
+		//
 		// decision-log.jsonl на диске (для последующего разбора агентом/скриптом): одна
 		// строка = один JSON-объект с eventId, stage и произвольными структурированными данными.
 		// Все decision-log записи одного переключения фокуса используют общий eventId,
 		// так что по нему можно восстановить всю цепочку "почему правило не сработало".
 		// Запись в буфер события: уйдёт в файл только если событие изменит состояние Fn.
 		private void LogDecision(List<DecisionLogEntry> pending, int eventId, string stage, string humanMessage, DecisionLogEntry? details = null) {
-#if DEBUG
 			WriteLog(humanMessage);
 
 			pending.Add((details ?? new DecisionLogEntry()) with {
@@ -768,11 +785,9 @@ namespace SmartFnKeys {
 				Stage = stage,
 				Message = humanMessage
 			});
-#endif
 		}
 
 		private void LogDecision(int eventId, string stage, string humanMessage, DecisionLogEntry? details = null) {
-#if DEBUG
 			WriteLog(humanMessage);
 
 			var entry = (details ?? new DecisionLogEntry()) with {
@@ -783,7 +798,6 @@ namespace SmartFnKeys {
 			};
 
 			_ = AppendDecisionLogAsync(entry);
-#endif
 		}
 
 		private Task AppendDecisionLogAsync(DecisionLogEntry entry) => AppendDecisionLogAsync(new[] { entry });
