@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -28,6 +28,15 @@ namespace SmartFnKeys
 	    private static string _saveDirectory => AppPaths.DataDirectory;
 
         private static string SaveFileName => AppPaths.SettingsFile;
+
+		/// <summary>Версия формата, которую понимает эта сборка.</summary>
+		public const int CurrentVersion = 1;
+
+		/// <summary>
+		/// Галочка «Show logs tab». Живёт здесь, а не в MainWindow: сохраняется тем же
+		/// файлом, что и правила, и должна быть известна до того, как окно их отрисует.
+		/// </summary>
+		public static bool ShowLogsTab { get; set; }
 
 		private static readonly TimeSpan SaveDebounce = TimeSpan.FromMilliseconds(500);
 		private static CancellationTokenSource? _pendingSave;
@@ -75,7 +84,7 @@ namespace SmartFnKeys
 				foreach (var w in list)
 					IconCache.Store(w.ProcessName, w.FullPath);
 
-				string json = JsonSerializer.Serialize(settings, _JSONoptions);
+				string json = JsonSerializer.Serialize(new SettingsFile(CurrentVersion, ShowLogsTab, settings), _JSONoptions);
 
 				// Пишем через временный файл: прямая перезапись оставила бы обрезанный
 				// settings.json, если приложение закроют или оно упадёт посреди записи.
@@ -95,10 +104,32 @@ namespace SmartFnKeys
                 return null;
             }
 
+            string json = await File.ReadAllTextAsync(SaveFileName);
+            List<SettingsData>? savedSettings;
+
             try
             {
-                string json = await File.ReadAllTextAsync(SaveFileName);
-                var savedSettings = JsonSerializer.Deserialize<List<SettingsData>>(json, _JSONoptions);
+                if (json.TrimStart().StartsWith('['))
+                {
+                    // Версия 0: файл был просто массивом правил, без настроек и без версии.
+                    savedSettings = JsonSerializer.Deserialize<List<SettingsData>>(json, _JSONoptions);
+                    ShowLogsTab = false;
+                }
+                else
+                {
+                    var file = JsonSerializer.Deserialize<SettingsFile>(json, _JSONoptions);
+
+                    if (file == null) {
+                        return null;
+                    }
+
+                    if (file.Version > CurrentVersion) {
+                        throw new UnsupportedSettingsVersionException(file.Version, CurrentVersion);
+                    }
+
+                    savedSettings = file.Rules;
+                    ShowLogsTab = file.ShowLogsTab;
+                }
 
                 if (savedSettings == null) {
                     return null;
@@ -118,7 +149,7 @@ namespace SmartFnKeys
                     FullPath = s.FullPath ?? string.Empty,
                     AppIcon = IconCache.Load(s.ProcessName, s.FullPath)
                 }).ToList();
-            } catch (Exception ex)
+            } catch (JsonException ex)
             {
                 Debug.WriteLine(ex);
                 return null;

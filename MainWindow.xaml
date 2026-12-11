@@ -57,25 +57,6 @@
 			VerticalAlignment="Stretch"
 			CanReorderTabs="False">
 			<TabViewItem
-				x:Name="LogsTab"
-				Header="Logs"
-				IsClosable="False">
-				<Grid Padding="0,0,0,10">
-					<TextBox
-						x:Name="LogsTextBox"
-						AcceptsReturn="True"
-						AutomationProperties.AutomationId="LogsTextBox"
-						AutomationProperties.Name="Decision log"
-						BorderThickness="0"
-						FontFamily="Consolas"
-						FontSize="14"
-						IsReadOnly="True"
-						IsSpellCheckEnabled="False"
-						ScrollViewer.VerticalScrollBarVisibility="Auto"
-						TextWrapping="Wrap" />
-				</Grid>
-			</TabViewItem>
-			<TabViewItem
 				x:Name="RulesTab"
 				Header="Rules"
 				IsClosable="False">
@@ -257,11 +238,21 @@
 				</Grid>
 			</TabViewItem>
 
-			<TabViewItem Header="Credits" IsClosable="False">
+			<TabViewItem Header="Settings &amp; Credits" IsClosable="False">
 				<TabViewItem.IconSource>
 					<SymbolIconSource Symbol="Contact" />
 				</TabViewItem.IconSource>
 				<StackPanel Padding="40" Spacing="10">
+					<TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="Settings" />
+					<CheckBox
+						x:Name="ShowLogsTabCheckBox"
+						AutomationProperties.AutomationId="ShowLogsTabCheckBox"
+						Click="ShowLogsTabChanged"
+						Content="Show logs tab" />
+					<TextBlock
+						Margin="0,20,0,0"
+						Style="{StaticResource SubtitleTextBlockStyle}"
+						Text="Credits" />
 					<TextBlock
 						Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
 						Style="{StaticResource BodyStrongTextBlockStyle}"
@@ -278,6 +269,27 @@
 						Style="{StaticResource CaptionTextBlockStyle}"
 						Text="Lenovo is trademark of Lenovo Group Limited" />
 				</StackPanel>
+			</TabViewItem>
+
+			<TabViewItem
+				x:Name="LogsTab"
+				Header="Logs"
+				Visibility="Collapsed"
+				IsClosable="False">
+				<Grid Padding="0,0,0,10">
+					<TextBox
+						x:Name="LogsTextBox"
+						AcceptsReturn="True"
+						AutomationProperties.AutomationId="LogsTextBox"
+						AutomationProperties.Name="Decision log"
+						BorderThickness="0"
+						FontFamily="Consolas"
+						FontSize="14"
+						IsReadOnly="True"
+						IsSpellCheckEnabled="False"
+						ScrollViewer.VerticalScrollBarVisibility="Auto"
+						TextWrapping="Wrap" />
+				</Grid>
 			</TabViewItem>
 		</TabView>
 	</Grid>

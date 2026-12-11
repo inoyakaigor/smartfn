@@ -48,7 +48,7 @@ namespace SmartFnKeys
         }
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        private static extern int MessageBox(IntPtr hWnd, string text, string caption, uint type);
+        internal static extern int MessageBox(IntPtr hWnd, string text, string caption, uint type);
 
         /// <summary>
         /// На машине пользователя нет ни отладчика, ни консоли: без этого приложение просто

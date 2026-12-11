@@ -167,12 +167,6 @@ namespace SmartFnKeys {
 			};
 
 			InitializeComponent();
-#if !DEBUG
-			LogsTab.Visibility = Visibility.Collapsed;
-			MainTabView.SelectedItem = RulesTab;
-#endif
-
-
 			// Тень рисуется только при ненулевом Z. В XAML это свойство не задать:
 			// XamlCompiler из WindowsAppSDK 2.0 падает на Vector3 в атрибуте без диагностики.
 			UndoDeleteBar.Translation = new System.Numerics.Vector3(0, 0, 32);
@@ -603,9 +597,46 @@ namespace SmartFnKeys {
 		}
 
 		private async void LoadSettings() {
-			var savedSettings = await Settings.LoadSettings();
+			List<WindowInfo>? savedSettings;
+
+			try {
+				savedSettings = await Settings.LoadSettings();
+			} catch (UnsupportedSettingsVersionException ex) {
+				// Читать файл мы не умеем, а работа приложения означала бы запись в него:
+				// любое изменение правила затёрло бы настройки более новой сборки.
+				App.MessageBox(IntPtr.Zero,
+					$"{ex.Message}\n\nUpdate Smart Fn Keys or remove {AppPaths.SettingsFile}.",
+					"Smart Fn Keys", 0x10);
+
+				Application.Current.Exit();
+				return;
+			}
+
 			_settings = new ObservableCollection<WindowInfo>(savedSettings ?? new List<WindowInfo>());
 			WindowsListView.ItemsSource = _settings;
+
+			ApplyShowLogsTab(Settings.ShowLogsTab);
+		}
+
+		private void ShowLogsTabChanged(object sender, RoutedEventArgs e) {
+			var show = ShowLogsTabCheckBox.IsChecked == true;
+
+			Settings.ShowLogsTab = show;
+			ApplyShowLogsTab(show);
+
+			LogDecision(NewEventId(), "show-logs-tab-changed",
+				$"Вкладка с логами теперь {(show ? "видна" : "скрыта")}");
+
+			Settings.SaveSettingsDebounced(_settings.ToList());
+		}
+
+		private void ApplyShowLogsTab(bool show) {
+			ShowLogsTabCheckBox.IsChecked = show;
+			LogsTab.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+
+			// Скрытая вкладка может остаться выбранной, и тогда окно покажет пустоту.
+			if (!show && ReferenceEquals(MainTabView.SelectedItem, LogsTab))
+				MainTabView.SelectedItem = RulesTab;
 		}
 
 

@@ -10,6 +10,7 @@ namespace SmartFnKeys
 	/// Provides serialization support for trimmed/AOT-compatible applications.
 	/// </summary>
 	[JsonSourceGenerationOptions(WriteIndented = true)]
+	[JsonSerializable(typeof(SettingsFile))]
 	[JsonSerializable(typeof(List<SettingsData>))]
 	[JsonSerializable(typeof(List<WindowInfo>))]
 	internal partial class SettingsContext : JsonSerializerContext
