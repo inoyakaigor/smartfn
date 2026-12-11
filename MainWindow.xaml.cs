@@ -162,7 +162,7 @@ namespace SmartFnKeys {
 					// 2. Полностью скрываем его с экрана и панели задач в трей.
 					AppWindow.Hide();
 
-					LogDecision(NewEventId(), "window-minimized-to-tray", "Приложение свёрнуто в трей через кнопку минимизации.");
+					LogDecision(NewEventId(), "window-minimized-to-tray", "Minimized to the tray.");
 				}
 			};
 
@@ -196,7 +196,7 @@ namespace SmartFnKeys {
 
 			try {
 				using var stream = typeof(App).Assembly.GetManifestResourceStream(iconResourceName)
-					?? throw new InvalidOperationException($"Ресурс '{iconResourceName}' не найден в сборке");
+					?? throw new InvalidOperationException($"Resource '{iconResourceName}' is missing from the assembly");
 
 				_windowIcon = new Icon(stream);
 				AppWindow.SetIcon(Win32Interop.GetIconIdFromIcon(_windowIcon.Handle));
@@ -206,7 +206,7 @@ namespace SmartFnKeys {
 				_trayIcon = new Icon(stream, 16, 16);
 				MyTrayIcon.Icon = _trayIcon;
 			} catch (Exception ex) {
-				LogDecision(NewEventId(), "icon-set-failed", $"Не удалось установить иконку: {ex.Message}",
+				LogDecision(NewEventId(), "icon-set-failed", $"Could not set the icon: {ex.Message}",
 					new DecisionLogEntry { ExceptionType = ex.GetType().Name, ExceptionMessage = ex.Message });
 			}
 		}
@@ -284,7 +284,7 @@ namespace SmartFnKeys {
 
 			if (hWnd == myWindowHandle) {
 				// Пользователь переключился на окно вашей утилиты. Игнорируем.
-				LogDecision(NewEventId(), "own-window-skip", "[Пропущено] Собственное окно", new DecisionLogEntry { Hwnd = hWnd.ToInt64() });
+				LogDecision(NewEventId(), "own-window-skip", "[Skipped] Own window", new DecisionLogEntry { Hwnd = hWnd.ToInt64() });
 				return;
 			}
 
@@ -306,7 +306,7 @@ namespace SmartFnKeys {
 		private async Task ApplyFnStateAsync(IntPtr hWnd, int eventId, bool enable, List<DecisionLogEntry> pending, bool force = false) {
 			if (!force && WindowsList.GetForegroundWindow() != hWnd) {
 				// Аномалия: пишем сразу, минуя буфер, даже если состояние не менялось.
-				LogDecision(eventId, "stale-event", $"Окно уже не в фокусе, состояние Fn не меняем (enable={enable})",
+				LogDecision(eventId, "stale-event", $"Window is no longer focused, leaving Fn as it is (enable={enable})",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), IsFnActive = enable });
 				return;
 			}
@@ -328,7 +328,7 @@ namespace SmartFnKeys {
 				// иначе в логе осталось бы rule-applied, и расхождение с реальной
 				// клавиатурой выглядело бы необъяснимым.
 				LogDecision(pending, eventId, "fn-state-not-confirmed",
-					$"Драйвер не подтвердил переключение Fn (enable={enable})",
+					$"Driver did not confirm the Fn switch (enable={enable})",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), IsFnActive = enable });
 			}
 
@@ -343,7 +343,7 @@ namespace SmartFnKeys {
 			try {
 				await ProcessWindowsAsync(hWnd, eventId, reason, forceRecheck);
 			} catch (Exception ex) {
-				LogDecision(eventId, "process-windows-failed", $"Обработка окна прервана ошибкой: {ex.Message}",
+				LogDecision(eventId, "process-windows-failed", $"Window handling stopped on an error: {ex.Message}",
 					new DecisionLogEntry {
 						Hwnd = hWnd.ToInt64(),
 						Reason = reason,
@@ -371,7 +371,7 @@ namespace SmartFnKeys {
 			// forceRecheck нужен, когда правило меняется программно (например, только что добавлено)
 			// и его нужно применить к уже сфокусированному окну, а не только к следующей смене фокуса.
 			if (!forceRecheck && _previousFocusedWindow == hWnd && _previousFocusedTitle == titleShort) {
-				LogDecision(pending, eventId, "same-window", $"Тоже самое окно {titleShort}",
+				LogDecision(pending, eventId, "same-window", $"Same window {titleShort}",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, Reason = reason });
 				return;
 			}
@@ -386,7 +386,7 @@ namespace SmartFnKeys {
 			// вообще и не запоминаем такое окно как предыдущее: клик по трею не должен ничего менять,
 			// а возврат в исходное окно должен обработаться как обычная смена фокуса.
 			if ((GetWindowLong(hWnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0) {
-				LogDecision(pending, eventId, "tool-window-skipped", $"[Пропущено] Служебное окно оболочки: {className}",
+				LogDecision(pending, eventId, "tool-window-skipped", $"[Skipped] Shell tool window: {className}",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, ClassName = className, Reason = reason });
 				return;
 			}
@@ -395,7 +395,7 @@ namespace SmartFnKeys {
 
 			// ФИЛЬТР 1: Если класс системный — мгновенно выходим, не тратя ресурсы на заголовки и процессы
 			if (SystemWindowClasses.Contains(className)) {
-				LogDecision(pending, eventId, "system-class-filtered", $"[Выключено] Системный класс: {className}",
+				LogDecision(pending, eventId, "system-class-filtered", $"[Off] System class: {className}",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, ClassName = className, Reason = reason });
 				await ApplyFnStateAsync(hWnd, eventId, false, pending, forceRecheck);
 				return;
@@ -405,7 +405,7 @@ namespace SmartFnKeys {
 			string? processName = GetProcessNameByHWnd(hWnd);
 
 			if (processName == null) {
-				LogDecision(pending, eventId, "process-name-unavailable", "[Выключено] Не удалось определить имя процесса",
+				LogDecision(pending, eventId, "process-name-unavailable", "[Off] Process name is unavailable",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, ClassName = className, Reason = reason });
 				await ApplyFnStateAsync(hWnd, eventId, false, pending, forceRecheck);
 				return;
@@ -415,7 +415,7 @@ namespace SmartFnKeys {
 				processName.Equals("SearchHost.exe", StringComparison.OrdinalIgnoreCase) ||
 				processName.Equals("UserSSCtrl.exe", StringComparison.OrdinalIgnoreCase) ||
 				processName.Equals("ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase)) {
-				LogDecision(pending, eventId, "system-exe-filtered", $"[Выключено] Системный exe: {processName}",
+				LogDecision(pending, eventId, "system-exe-filtered", $"[Off] System exe: {processName}",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), ProcessName = processName, Title = titleShort, Reason = reason });
 				await ApplyFnStateAsync(hWnd, eventId, false, pending, forceRecheck);
 				return;
@@ -424,7 +424,7 @@ namespace SmartFnKeys {
 			bool currentState = await _fnLock.GetCurrentState();
 
 			LogDecision(pending, eventId, "focus-changed",
-				$"\n[Смена фокуса] {processName} | Окно: {_previousFocusedTitle} → {titleShort}; Текущий стейт {currentState}",
+				$"\n[Focus changed] {processName} | Window: {_previousFocusedTitle} → {titleShort}; current state {currentState}",
 				new DecisionLogEntry { Hwnd = hWnd.ToInt64(), ProcessName = processName, PreviousTitle = _previousFocusedTitle, Title = titleShort, CurrentFnLockOn = currentState, Reason = reason });
 
 			_previousFocusedTitle = titleShort;
@@ -446,7 +446,7 @@ namespace SmartFnKeys {
 			var rule = resolution.Rule;
 
 			LogDecision(pending, eventId, "rule-lookup",
-				$"Поиск правила для {processName}: кандидатов {resolution.Candidates.Count}, выбрано: {(string.IsNullOrEmpty(rule?.Title) ? "(без Title)" : rule.Title)}",
+				$"Rule lookup for {processName}: {resolution.Candidates.Count} candidates, picked: {(string.IsNullOrEmpty(rule?.Title) ? "(no title)" : rule.Title)}",
 				new DecisionLogEntry { ProcessName = processName, Title = titleShort, Candidates = resolution.Candidates.ToList(), MatchedRuleTitle = rule?.Title });
 
 			if (rule is not null)
@@ -454,12 +454,12 @@ namespace SmartFnKeys {
 
 			switch (resolution.Decision) {
 				case FnDecision.LeaveAsIs:
-					LogDecision(pending, eventId, "rule-inactive", $"Автоматика для {rule!.ProcessName} отключена пользователем (IsRuleActive == false)",
+					LogDecision(pending, eventId, "rule-inactive", $"Rule for {rule!.ProcessName} is switched off by the user (IsRuleActive == false)",
 						new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title });
 					return;
 
 				case FnDecision.Disable when rule is null:
-					LogDecision(pending, eventId, "rule-not-found", $"Правило для {processName} не найдено -> Отключаем Fn",
+					LogDecision(pending, eventId, "rule-not-found", $"No rule for {processName} -> turning Fn off",
 						new DecisionLogEntry { ProcessName = processName, Title = titleShort });
 					await ApplyFnStateAsync(hWnd, eventId, false, pending, forceRecheck);
 					return;
@@ -468,7 +468,7 @@ namespace SmartFnKeys {
 					var enable = resolution.Decision == FnDecision.Enable;
 
 					LogDecision(pending, eventId, "rule-applied",
-						$"Применяем правило: {rule!.ProcessName} | title=\"{rule.Title}\" | IsFnActive={rule.IsFnActive}",
+						$"Applying rule: {rule!.ProcessName} | title=\"{rule.Title}\" | IsFnActive={rule.IsFnActive}",
 						new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title, IsFnActive = rule.IsFnActive });
 
 					await ApplyFnStateAsync(hWnd, eventId, enable, pending, forceRecheck);
@@ -493,7 +493,7 @@ namespace SmartFnKeys {
 			rule.AppIcon = IconCache.Load(rule.ProcessName, exePath);
 
 			LogDecision(pending, eventId, "rule-path-backfilled",
-				$"Для правила {rule.ProcessName} восстановлен путь: {exePath}",
+				$"Path restored for rule {rule.ProcessName}: {exePath}",
 				new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title });
 
 			Settings.SaveSettingsDebounced(_settings.ToList());
@@ -510,7 +510,7 @@ namespace SmartFnKeys {
 			ShowUndoBar(rule);
 
 			LogDecision(NewEventId(), "rule-deleted",
-				$"Правило {rule.ProcessName} (title=\"{rule.Title}\") удалено пользователем",
+				$"Rule {rule.ProcessName} (title=\"{rule.Title}\") deleted by the user",
 				new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title });
 
 			Settings.SaveSettingsDebounced(_settings.ToList());
@@ -552,7 +552,7 @@ namespace SmartFnKeys {
 			_settings.Insert(Math.Clamp(_deletedRuleIndex, 0, _settings.Count), _deletedRule);
 
 			LogDecision(NewEventId(), "rule-delete-undone",
-				$"Удаление правила {_deletedRule.ProcessName} отменено пользователем",
+				$"Deletion of rule {_deletedRule.ProcessName} undone by the user",
 				new DecisionLogEntry { ProcessName = _deletedRule.ProcessName, RuleTitle = _deletedRule.Title });
 
 			Settings.SaveSettingsDebounced(_settings.ToList());
@@ -571,7 +571,7 @@ namespace SmartFnKeys {
 			var moved = args.Items.OfType<WindowInfo>().FirstOrDefault();
 
 			LogDecision(NewEventId(), "rules-reordered",
-				$"Правило {moved?.ProcessName} перемещено на позицию {(moved is null ? -1 : _settings.IndexOf(moved))}",
+				$"Rule {moved?.ProcessName} moved to position {(moved is null ? -1 : _settings.IndexOf(moved))}",
 				new DecisionLogEntry { ProcessName = moved?.ProcessName, RuleTitle = moved?.Title });
 
 			Settings.SaveSettingsDebounced(_settings.ToList());
@@ -585,7 +585,7 @@ namespace SmartFnKeys {
 				rule.IsFnActive = toggleSwitch.IsOn;
 
 				LogDecision(NewEventId(), "rule-fn-active-toggled",
-					$"Для правила {rule.ProcessName} состояние Fn при совпадении теперь: {(rule.IsFnActive ? "включено" : "выключено")}",
+					$"Fn state on match for rule {rule.ProcessName} is now: {(rule.IsFnActive ? "on" : "off")}",
 					new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title, IsFnActive = rule.IsFnActive });
 			}
 
@@ -625,7 +625,7 @@ namespace SmartFnKeys {
 			ApplyShowLogsTab(show);
 
 			LogDecision(NewEventId(), "show-logs-tab-changed",
-				$"Вкладка с логами теперь {(show ? "видна" : "скрыта")}");
+				$"Logs tab is now {(show ? "visible" : "hidden")}");
 
 			Settings.SaveSettingsDebounced(_settings.ToList());
 		}
@@ -670,7 +670,7 @@ namespace SmartFnKeys {
 				_settings.Add(newRule);
 
 				LogDecision(NewEventId(), "rule-added",
-					$"Добавлено правило: {newRule.ProcessName} (title=\"{newRule.Title}\")",
+					$"Rule added: {newRule.ProcessName} (title=\"{newRule.Title}\")",
 					new DecisionLogEntry { ProcessName = newRule.ProcessName, RuleTitle = newRule.Title, IsFnActive = newRule.IsFnActive, IsRuleActive = newRule.IsRuleActive });
 
 				// Сохраняем новое правило на диск
@@ -691,14 +691,14 @@ namespace SmartFnKeys {
 			var rule = checkbox.DataContext as WindowInfo;
 
 			if (rule == null) {
-				LogDecision(NewEventId(), "rule-status-toggle-error", "Не удалось определить правило для чекбокса");
+				LogDecision(NewEventId(), "rule-status-toggle-error", "Could not tell which rule the checkbox belongs to");
 				return;
 			}
 
 			rule.IsRuleActive = checkbox.IsChecked == true;
 
 			LogDecision(NewEventId(), "rule-active-toggled",
-				$"Правило для процесса {rule.ProcessName} теперь имеет статус IsRuleActive={rule.IsRuleActive}",
+				$"Rule for {rule.ProcessName} is now IsRuleActive={rule.IsRuleActive}",
 				new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title, IsRuleActive = rule.IsRuleActive });
 
 			Settings.SaveSettingsDebounced(_settings.ToList());
@@ -810,7 +810,7 @@ namespace SmartFnKeys {
 			} catch (Exception ex) {
 				// Ошибку обязательно показываем в UI-логе, а не только в Debug.WriteLine —
 				// иначе она видна только при запуске под отладчиком, а не в собранном exe.
-				WriteLog($"[decision-log] Не удалось записать в {DecisionLogPath}: {ex}");
+				WriteLog($"[decision-log] Could not write to {DecisionLogPath}: {ex}");
 			}
 		}
 

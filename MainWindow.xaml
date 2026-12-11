@@ -18,7 +18,7 @@
 		<tb:TaskbarIcon
 			x:Name="MyTrayIcon"
 			LeftClickCommand="{x:Bind TrayIconCommand}"
-			ToolTipText="Smart Fn Keys запущен в фоне">
+			ToolTipText="Smart Fn Keys is running in the background">
 			<tb:TaskbarIcon.ContextFlyout>
 				<MenuFlyout>
 					<MenuFlyoutItem

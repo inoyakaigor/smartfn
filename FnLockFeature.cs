@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
@@ -72,7 +72,7 @@ public sealed class FnLockFeature {
 
 		if (!TryDeviceIoControl(handle, EnergySettingsControlCode, input, out var output)) {
 			var error = Marshal.GetLastWin32Error();
-			throw new InvalidOperationException($"DeviceIoControl на {DriverPath} завершился с ошибкой Win32 {error}");
+			throw new InvalidOperationException($"DeviceIoControl on {DriverPath} failed with Win32 error {error}");
 		}
 
 		return output;
@@ -115,7 +115,7 @@ public sealed class FnLockFeature {
 				null);
 
 			if (handle.IsInvalid)
-				throw new InvalidOperationException($"Не удалось открыть хэндл драйвера {DriverPath}");
+				throw new InvalidOperationException($"Could not open a handle to the driver {DriverPath}");
 
 			_driverHandle = handle;
 		}
