@@ -33,6 +33,12 @@ SolidCompression=yes
 
 ; Program Files needs elevation; the app itself runs as a normal user.
 PrivilegesRequired=admin
+
+; ISCC warns about any HKCU use under administrative install mode. The only one
+; left is the deliberate cleanup of the pre-26.12 autostart value in [Registry];
+; everything that must survive goes to HKA. Without this the build is never warning-free,
+; and a warning nobody can fix is a warning nobody reads.
+UsedUserAreasWarning=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
@@ -57,12 +63,25 @@ Name: "{group}\Uninstall Smart Fn Keys"; Filename: "{uninstallexe}"
 [Registry]
 ; Run key instead of a Startup shortcut: the installer owns it, so it cannot
 ; survive an uninstall and keep pointing at a build that no longer exists.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; \
+;
+; HKA, not HKCU. Setup is elevated, so if a standard user starts it and types an
+; admin's password, HKCU is that admin's hive — autostart would be set up for an
+; account nobody signs in with. HKA resolves to HKLM in administrative install
+; mode and to HKCU otherwise, so the value always lands where it works.
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; \
     ValueName: "Smart Fn Keys"; ValueData: """{app}\SmartFnKeys.exe"""; \
     Flags: uninsdeletevalue; Tasks: autostart
 
+; Installs up to 26.12 wrote this value to HKCU. The app has no single-instance
+; guard, so leaving it next to the new HKLM one would start two copies at sign-in,
+; both hooking Fn. Only reachable when the installing account is the user's own —
+; from another admin's session that hive is simply not there to clean.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
+    ValueName: "Smart Fn Keys"; ValueType: none; Flags: deletevalue; \
+    Check: IsAdminInstallMode
+
 [Run]
-Filename: "{app}\SmartFnKeys.exe"; Description: "Launch Smart Fn Keys"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\SmartFnKeys.exe"; Description: "Launch Smart Fn Keys"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
 const
