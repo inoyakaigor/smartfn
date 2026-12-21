@@ -156,7 +156,7 @@
 										AutomationProperties.AutomationId="RuleEnabledCheckBox"
 										AutomationProperties.Name="Rule enabled"
 										Click="RuleStatus_Clicked"
-										IsChecked="{x:Bind IsRuleActive, Mode=OneWay}" />
+										IsChecked="{x:Bind IsRuleActive, Mode=TwoWay}" />
 									<StackPanel
 										Grid.Column="1"
 										VerticalAlignment="Center"

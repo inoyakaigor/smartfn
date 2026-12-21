@@ -699,6 +699,12 @@ namespace SmartFnKeys {
 			}
 		}
 
+		// Биндинг IsChecked — TwoWay, как у ToggleSwitch в соседней колонке: он и пишет
+		// значение в модель. Обработчик оставлен ради сохранения на диск, его присваивание
+		// при этом холостое. С OneWay чекбокс после переиспользования строки списка
+		// оставался со значением по умолчанию — а у IsChecked оно null, то есть
+		// «неопределённое состояние». У ToggleSwitch IsOn имеет тип bool, третьего
+		// состояния у него нет, поэтому та же ошибка на нём не видна.
 		private void RuleStatus_Clicked(object sender, RoutedEventArgs e) {
 			var checkbox = sender as CheckBox;
 			// DataContext содержит твой объект WindowInfo для этой строки
