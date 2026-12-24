@@ -56,17 +56,26 @@ namespace SmartFnKeys {
 		// Лог в UI держим ограниченным: приложение живёт в трее сутками, без лимита
 		// туда набегают десятки тысяч строк.
 		private const int LogBufferLimit = 2000;
+		// Подрезаем буфер с запасом: иначе после выхода на лимит каждая строка требовала бы
+		// полной пересборки текста в TextBox, а это ~200 КБ на строку.
+		private const int LogBufferSlack = 200;
 		private readonly Queue<string> _logBuffer = new();
 		private ScrollViewer? _logScrollViewer;
+		// Текст в TextBox отстал от буфера: вкладка была скрыта или буфер подрезали спереди.
+		private bool _logTextStale;
+
+		// Пользователь выбрал «Exit»: закрытие окна больше не нужно перехватывать.
+		private bool _exiting;
 
 		// Сквозной номер события — объединяет все decision-log записи одного действия
 		// (смена фокуса, добавление правила, переключение тумблера в UI и т.п.), чтобы
 		// агент/человек мог восстановить всю цепочку по одному eventId.
 		private int _focusEventCounter;
 
-		// Удалённое правило держим до истечения таймера: Undo возвращает его на то же место.
-		private WindowInfo? _deletedRule;
-		private int _deletedRuleIndex = -1;
+		// Удалённые правила держим до истечения таймера: Undo возвращает их на те же места.
+		// Стек, а не одно поле: два удаления подряд перетирали первое, и вернуть его было
+		// уже нельзя, хотя тост на экране ещё висел.
+		private readonly Stack<(WindowInfo Rule, int Index)> _deletedRules = new();
 		private DispatcherTimer? _undoTimer;
 		private const int UndoTimeoutSeconds = 7;
 
@@ -134,13 +143,23 @@ namespace SmartFnKeys {
 			// --- ДОБАВЛЯЕМ КОМАНДУ "ВЫХОД" ---
 			var exitCommand = new Microsoft.UI.Xaml.Input.StandardUICommand();
 			exitCommand.ExecuteRequested += (s, e) => {
+				_exiting = true;
 				StopListening(); // Снимаем хуки
 				Microsoft.UI.Xaml.Application.Current.Exit(); // Корректно закрываем приложение
 			};
 			MenuExitCommand = exitCommand;
 
-			// Перехватываем закрытие на крестик, чтобы окно просто пряталось
+			// Крестик у видимого окна — это «свернуть в трей»: приложение продолжает работать.
+			// Но закрытие уже спрятанного окна приходит не от пользователя: так просят
+			// завершиться Restart Manager (CloseApplications=yes в инсталляторе) и «Снять
+			// задачу». Раньше отменялось и это, поэтому установка поверх работающей копии
+			// упиралась в занятый SmartFnKeys.exe, а build.ps1 приходилось звать Kill().
 			AppWindow.Closing += (s, e) => {
+				if (_exiting || !AppWindow.IsVisible) {
+					StopListening();
+					return;
+				}
+
 				e.Cancel = true;
 				AppWindow.Hide();
 			};
@@ -171,6 +190,10 @@ namespace SmartFnKeys {
 			// XamlCompiler из WindowsAppSDK 2.0 падает на Vector3 в атрибуте без диагностики.
 			UndoDeleteBar.Translation = new System.Numerics.Vector3(0, 0, 32);
 
+			// Ошибка записи настроек должна попадать на вкладку Logs и в decision-log:
+			// Debug.WriteLine внутри Settings в релизной сборке не существует.
+			Settings.ReportError = WriteLog;
+
 			SetIcons();
 			// ItemsSource назначает только LoadSettings: при двух назначениях подряд список
 			// успевает построиться на пустой коллекции, и x:Bind не доставляет значение
@@ -185,6 +208,11 @@ namespace SmartFnKeys {
 		private void MainWindow_Closed(object sender, WindowEventArgs args) {
 			// ОСТАНОВКА ХУКА: Обязательно снимаем системный хук при выходе
 			StopListening();
+
+			// Трей-иконку убираем раньше, чем освобождаем HICON: Shell_NotifyIcon держит
+			// хендл, и без Dispose в области уведомлений остаётся мёртвый значок, который
+			// исчезает только когда по нему проведут мышью.
+			MyTrayIcon.Dispose();
 
 			_windowIcon?.Dispose();
 			_trayIcon?.Dispose();
@@ -220,8 +248,11 @@ namespace SmartFnKeys {
 				var state = await _fnLock.GetStateAsync();
 				Title = $"Smart Fn Keys | Status: {state}";
 			} catch (Exception ex) {
-				// Не логируем ошибку, если окно закрывается в процессе выполнения catch
-				if (WinRT.Interop.WindowNative.GetWindowHandle(this) != IntPtr.Zero) {
+				// Окно уже закрывается — писать в Title нечего и некуда: обращение к
+				// разрушенному окну бросит COMException прямо отсюда, из catch в async void,
+				// то есть уронит процесс в крэш-диалог. Условие раньше было перевёрнуто,
+				// и получалось ровно наоборот: при живом окне ошибка молча терялась.
+				if (WinRT.Interop.WindowNative.GetWindowHandle(this) == IntPtr.Zero) {
 					return;
 				}
 
@@ -337,6 +368,16 @@ namespace SmartFnKeys {
 				? await _fnLock.Enable()
 				: await _fnLock.Disable();
 
+			// Подтверждение от драйвера занимает до ~500 мс, за это время фокус мог уйти.
+			// Переключение уже применено и откатывать его здесь нечем — следующее событие
+			// поставит своё значение (обращения к драйверу сериализованы в FnLockFeature).
+			// Но в логе это должно быть видно, иначе расхождение выглядит необъяснимым.
+			if (!force && WindowsList.GetForegroundWindow() != hWnd) {
+				LogDecision(eventId, "stale-after-apply",
+					$"Focus moved away while the driver was confirming the switch (enable={enable})",
+					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), IsFnActive = enable });
+			}
+
 			if (!confirmed) {
 				// Драйвер не подтвердил переключение за отведённые попытки. Пишем явно:
 				// иначе в логе осталось бы rule-applied, и расхождение с реальной
@@ -402,6 +443,12 @@ namespace SmartFnKeys {
 			if ((GetWindowLong(hWnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0) {
 				LogDecision(pending, eventId, "tool-window-skipped", $"[Skipped] Shell tool window: {className}",
 					new DecisionLogEntry { Hwnd = hWnd.ToInt64(), Title = titleShort, ClassName = className, Reason = reason });
+
+				// Забываем предыдущее окно, иначе возврат в него попадёт в проверку
+				// same-window выше и выйдет, не применив правило, — то есть обещание в
+				// комментарии не выполнялось.
+				_previousFocusedWindow = IntPtr.Zero;
+				_previousFocusedTitle = "Unknown";
 				return;
 			}
 
@@ -517,11 +564,10 @@ namespace SmartFnKeys {
 			if (sender is not FrameworkElement { DataContext: WindowInfo rule })
 				return;
 
-			_deletedRule = rule;
-			_deletedRuleIndex = _settings.IndexOf(rule);
+			_deletedRules.Push((rule, _settings.IndexOf(rule)));
 			_settings.Remove(rule);
 
-			ShowUndoBar(rule);
+			ShowUndoBar();
 
 			LogDecision(NewEventId(), "rule-deleted",
 				$"Rule {rule.ProcessName} (title=\"{rule.Title}\") deleted by the user",
@@ -534,8 +580,11 @@ namespace SmartFnKeys {
 		/// InfoBar — не тост: сам он не закрывается и висел бы до клика по крестику.
 		/// Поэтому прячем его по таймеру, и вместе с ним истекает возможность отменить.
 		/// </summary>
-		private void ShowUndoBar(WindowInfo rule) {
-			UndoDeleteBar.Message = $"Deleted rule for {rule.ProcessName}";
+		private void ShowUndoBar() {
+			UndoDeleteBar.Message = _deletedRules.Count > 1
+				? $"Deleted {_deletedRules.Count} rules"
+				: $"Deleted rule for {_deletedRules.Peek().Rule.ProcessName}";
+
 			UndoDeleteBar.IsOpen = true;
 
 			_undoTimer ??= CreateUndoTimer();
@@ -549,7 +598,7 @@ namespace SmartFnKeys {
 			timer.Tick += (s, e) => {
 				timer.Stop();
 				UndoDeleteBar.IsOpen = false;
-				_deletedRule = null;
+				_deletedRules.Clear();
 			};
 
 			return timer;
@@ -557,20 +606,29 @@ namespace SmartFnKeys {
 
 		private void UndoDelete(object sender, RoutedEventArgs e) {
 			_undoTimer?.Stop();
-			UndoDeleteBar.IsOpen = false;
 
-			if (_deletedRule is null)
+			if (_deletedRules.Count == 0) {
+				UndoDeleteBar.IsOpen = false;
 				return;
+			}
+
+			var (rule, index) = _deletedRules.Pop();
 
 			// Список мог измениться, пока бар был открыт, поэтому позицию ограничиваем.
-			_settings.Insert(Math.Clamp(_deletedRuleIndex, 0, _settings.Count), _deletedRule);
+			_settings.Insert(Math.Clamp(index, 0, _settings.Count), rule);
 
 			LogDecision(NewEventId(), "rule-delete-undone",
-				$"Deletion of rule {_deletedRule.ProcessName} undone by the user",
-				new DecisionLogEntry { ProcessName = _deletedRule.ProcessName, RuleTitle = _deletedRule.Title });
+				$"Deletion of rule {rule.ProcessName} undone by the user",
+				new DecisionLogEntry { ProcessName = rule.ProcessName, RuleTitle = rule.Title });
 
 			Settings.SaveSettingsDebounced(_settings.ToList());
-			_deletedRule = null;
+
+			// Удалений могло быть несколько — оставляем бар, пока есть что возвращать.
+			if (_deletedRules.Count > 0) {
+				ShowUndoBar();
+			} else {
+				UndoDeleteBar.IsOpen = false;
+			}
 		}
 
 		/// <summary>
@@ -624,6 +682,16 @@ namespace SmartFnKeys {
 
 				Application.Current.Exit();
 				return;
+			} catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) {
+				// Файл есть, но прочитать его не вышло. Продолжать нельзя по той же причине,
+				// что и с неизвестной версией: пустой список на экране выглядел бы как
+				// «правил нет», и первое же сохранение затёрло бы файл пользователя.
+				App.MessageBox(IntPtr.Zero,
+					$"Smart Fn Keys could not read its settings file:\n\n{AppPaths.SettingsFile}\n\n{ex.Message}\n\nFix or remove the file, then start the app again.",
+					"Smart Fn Keys", 0x10);
+
+				Application.Current.Exit();
+				return;
 			}
 
 			_settings = new ObservableCollection<WindowInfo>(savedSettings ?? new List<WindowInfo>());
@@ -651,6 +719,10 @@ namespace SmartFnKeys {
 			// Скрытая вкладка может остаться выбранной, и тогда окно покажет пустоту.
 			if (!show && ReferenceEquals(MainTabView.SelectedItem, LogsTab))
 				MainTabView.SelectedItem = RulesTab;
+
+			// Пока вкладка была скрыта, WriteLog копил строки только в буфере.
+			if (show && _logTextStale)
+				RenderWholeLog();
 		}
 
 
@@ -726,26 +798,58 @@ namespace SmartFnKeys {
 
 
 		public void WriteLog(string message) {
-			DispatcherQueue.TryEnqueue(() => {
-				_logBuffer.Enqueue($"[{DateTime.Now:HH:mm:ss}] {message}");
+			var line = $"[{DateTime.Now:HH:mm:ss}] {message}";
 
-				while (_logBuffer.Count > LogBufferLimit) {
-					_logBuffer.Dequeue();
+			DispatcherQueue.TryEnqueue(() => {
+				_logBuffer.Enqueue(line);
+
+				if (_logBuffer.Count > LogBufferLimit + LogBufferSlack) {
+					while (_logBuffer.Count > LogBufferLimit) {
+						_logBuffer.Dequeue();
+					}
+
+					_logTextStale = true;
 				}
 
-				LogsTextBox.Text = string.Join(Environment.NewLine, _logBuffer);
+				// Вкладка скрыта по умолчанию. Пока её не видно, ни текст, ни разметку
+				// трогать незачем: раньше каждая строка пересобирала весь буфер и дёргала
+				// UpdateLayout ради TextBox, которого нет на экране.
+				if (LogsTab.Visibility != Visibility.Visible) {
+					_logTextStale = true;
+					return;
+				}
 
-				// Автоскролл: у ReadOnly TextBox без фокуса ни Select, ни ScrollIntoView не
-				// двигают содержимое, поэтому берём ScrollViewer из его шаблона напрямую.
-				// Шаблон применяется не сразу, так что ищем, пока не найдём.
-				_logScrollViewer ??= FindScrollViewer(LogsTextBox);
+				if (_logTextStale) {
+					RenderWholeLog();
+				} else {
+					LogsTextBox.Text = LogsTextBox.Text.Length == 0
+						? line
+						: LogsTextBox.Text + Environment.NewLine + line;
 
-				if (_logScrollViewer is not null) {
-					// Без UpdateLayout ExtentHeight ещё не знает о только что заданном тексте.
-					LogsTextBox.UpdateLayout();
-					_logScrollViewer.ChangeView(null, _logScrollViewer.ExtentHeight, null, true);
+					ScrollLogToEnd();
 				}
 			});
+		}
+
+		private void RenderWholeLog() {
+			LogsTextBox.Text = string.Join(Environment.NewLine, _logBuffer);
+			_logTextStale = false;
+			ScrollLogToEnd();
+		}
+
+		// Автоскролл: у ReadOnly TextBox без фокуса ни Select, ни ScrollIntoView не
+		// двигают содержимое, поэтому берём ScrollViewer из его шаблона напрямую.
+		// Шаблон применяется не сразу, так что ищем, пока не найдём.
+		private void ScrollLogToEnd() {
+			_logScrollViewer ??= FindScrollViewer(LogsTextBox);
+
+			if (_logScrollViewer is null) {
+				return;
+			}
+
+			// Без UpdateLayout ExtentHeight ещё не знает о только что заданном тексте.
+			LogsTextBox.UpdateLayout();
+			_logScrollViewer.ChangeView(null, _logScrollViewer.ExtentHeight, null, true);
 		}
 
 		private static ScrollViewer? FindScrollViewer(DependencyObject root) {

@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Microsoft.Win32.SafeHandles;
@@ -31,7 +32,27 @@ public sealed class FnLockFeature {
 	private static readonly object DriverHandleLock = new();
 	private static SafeFileHandle? _driverHandle;
 
+	// Хендл драйвера один на всё приложение, а обработчики смены фокуса не ждут друг друга:
+	// ProcessWindows запускается на каждое событие и не дожидается предыдущего. Запись
+	// состояния длится до ~500 мс (цикл подтверждения), и без этой блокировки два Alt+Tab
+	// подряд успевали переплести свои SetOn/SetOff: цикл подтверждения первого видел
+	// состояние, выставленное вторым, писал в лог ложный fn-state-not-confirmed, а Fn
+	// оставался от проигравшего. Все обращения к драйверу идут по одному.
+	private static readonly SemaphoreSlim DriverLock = new(1, 1);
+
 	public async Task<FnLockState> GetStateAsync() {
+		await DriverLock.WaitAsync().ConfigureAwait(false);
+
+		try {
+			return await GetStateCoreAsync().ConfigureAwait(false);
+		} finally {
+			DriverLock.Release();
+		}
+	}
+
+	// Без блокировки: зовётся из методов, которые её уже держат. SemaphoreSlim не
+	// реентрантен, и повторный вход из-под собственной блокировки — это deadlock.
+	private static async Task<FnLockState> GetStateCoreAsync() {
 		var raw = await SendAsync(QueryStateInput).ConfigureAwait(false);
 		return IsBitSet(raw, FnLockBitIndex) ? FnLockState.On : FnLockState.Off;
 	}
@@ -41,12 +62,22 @@ public sealed class FnLockFeature {
 	/// себе: драйвер принимает команду молча, и раньше неудача выглядела в логе как успех.
 	/// </returns>
 	public async Task<bool> SetStateAsync(FnLockState state) {
+		await DriverLock.WaitAsync().ConfigureAwait(false);
+
+		try {
+			return await SetStateCoreAsync(state).ConfigureAwait(false);
+		} finally {
+			DriverLock.Release();
+		}
+	}
+
+	private static async Task<bool> SetStateCoreAsync(FnLockState state) {
 		var input = state == FnLockState.On ? SetOnInput : SetOffInput;
 		await SendAsync(input).ConfigureAwait(false);
 
 		// Драйвер не гарантирует, что состояние применится мгновенно — ждём подтверждения.
 		for (var i = 0; i < VerifyRetryCount; i++) {
-			if (await GetStateAsync().ConfigureAwait(false) == state)
+			if (await GetStateCoreAsync().ConfigureAwait(false) == state)
 				return true;
 
 			await Task.Delay(VerifyRetryDelayMs).ConfigureAwait(false);
@@ -55,9 +86,16 @@ public sealed class FnLockFeature {
 		return false;
 	}
 
+	// Чтение и запись под одной блокировкой: между ними состояние не должно меняться.
 	public async Task ToggleAsync() {
-		var current = await GetStateAsync().ConfigureAwait(false);
-		await SetStateAsync(current == FnLockState.On ? FnLockState.Off : FnLockState.On).ConfigureAwait(false);
+		await DriverLock.WaitAsync().ConfigureAwait(false);
+
+		try {
+			var current = await GetStateCoreAsync().ConfigureAwait(false);
+			await SetStateCoreAsync(current == FnLockState.On ? FnLockState.Off : FnLockState.On).ConfigureAwait(false);
+		} finally {
+			DriverLock.Release();
+		}
 	}
 
 	public async Task<bool> GetCurrentState()
