@@ -57,7 +57,7 @@ namespace SmartFnKeys
                     {
                         windowList.Add(new WindowInfo
                         {
-                            ProcessName = proc.MainModule.ModuleName.ToLower(),
+                            ProcessName = proc.MainModule.ModuleName.ToLowerInvariant(),
                             Title = title,
                             FullPath = proc.MainModule.FileName,
                             IsFnActive = true
