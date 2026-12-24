@@ -6,8 +6,12 @@
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>SmartFnKeys</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Platforms>x86;x64;ARM64</Platforms>
-    <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
+    <!-- x86 убран: профиля публикации win-x86.pubxml нет, в .slnx его тоже нет,
+         а инсталлятор собирается только под x64/arm64. Раньше x86 числился здесь,
+         но ниже по файлу RuntimeIdentifiers переопределялся без него — то есть
+         платформа выглядела поддержанной, а публикация под неё падала. -->
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
     <PublishProfile>win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
 	  <!--EnableMsixTooling>true</EnableMsixTooling-->
@@ -106,7 +110,6 @@
          Microsoft.VisualBasic, etc.) are not copied into the publish folder. If you need
          a self-contained EXE, these native assets will be bundled. -->
     <SelfContained>false</SelfContained>
-    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
 	<!-- Publish Properties -->

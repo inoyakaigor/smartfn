@@ -72,6 +72,12 @@ Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: s
     ValueName: "Smart Fn Keys"; ValueData: """{app}\SmartFnKeys.exe"""; \
     Flags: uninsdeletevalue; Tasks: autostart
 
+; And the matching removal when the task is unticked. On an upgrade the task starts
+; unticked, so without this line a previous install's value survived and the app kept
+; starting at sign-in even though the user had just said it should not.
+Root: HKA; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
+    ValueName: "Smart Fn Keys"; ValueType: none; Flags: deletevalue; Tasks: not autostart
+
 ; Installs up to 26.12 wrote this value to HKCU. The app has no single-instance
 ; guard, so leaving it next to the new HKLM one would start two copies at sign-in,
 ; both hooking Fn. Only reachable when the installing account is the user's own —
@@ -155,12 +161,67 @@ begin
   end;
 end;
 
-{ Returns '' on success, otherwise the message shown to the user. }
-function RunPrerequisite(const FileName, Params, Title: String; var NeedsRestart: Boolean): String;
+{ A silent install (/SILENT, /VERYSILENT) never reaches wpReady, so NextButtonClick
+  is not called and nothing is downloaded — yet PrepareToInstall still ran the file
+  from the temp folder and failed with a misleading "Could not start the .NET 10 Runtime
+  installer". Downloading here as well makes the unattended path work.
+  Returns '' on success, otherwise the message shown to the user. }
+function EnsureDownloaded(const Url, FileName: String): String;
+begin
+  Result := '';
+  if FileExists(ExpandConstant('{tmp}\' + FileName)) then
+    Exit;
+  try
+    DownloadTemporaryFile(Url, FileName, '', @OnDownloadProgress);
+  except
+    Result := Format('Could not download %s: %s', [FileName, GetExceptionMessage]);
+  end;
+end;
+
+{ The download URLs are aka.ms redirects to "latest", so a pinned SHA-256 is not an
+  option and DownloadPage.Add is given an empty hash. These files are then executed
+  elevated, so verify what we are about to run: Authenticode status Valid and a
+  Microsoft signer. Returns '' when the file is trustworthy. }
+function VerifySignature(const FileName, Title: String): String;
 var
+  FullPath: String;
+  Command: String;
   ResultCode: Integer;
 begin
   Result := '';
+  FullPath := ExpandConstant('{tmp}\' + FileName);
+  Command :=
+    '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' +
+    '$s = Get-AuthenticodeSignature -LiteralPath ''' + FullPath + '''; ' +
+    'if ($s.Status -ne ''Valid'') { exit 1 }; ' +
+    'if ($s.SignerCertificate.Subject -notlike ''*O=Microsoft Corporation*'') { exit 2 }; ' +
+    'exit 0"';
+
+  if not Exec('powershell.exe', Command, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  begin
+    Result := Format('Could not check the signature of the %s installer: %s', [Title,
+      SysErrorMessage(ResultCode)]);
+    Exit;
+  end;
+
+  if ResultCode <> 0 then
+    Result := Format('The downloaded %s installer is not validly signed by Microsoft'
+      + ' and was not run. Download it from microsoft.com and install it by hand.', [Title]);
+end;
+
+{ Returns '' on success, otherwise the message shown to the user. }
+function RunPrerequisite(const Url, FileName, Params, Title: String; var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  Result := EnsureDownloaded(Url, FileName);
+  if Result <> '' then
+    Exit;
+
+  Result := VerifySignature(FileName, Title);
+  if Result <> '' then
+    Exit;
+
   if not Exec(ExpandConstant('{tmp}\' + FileName), Params, '', SW_SHOWNORMAL, ewWaitUntilTerminated, ResultCode) then
   begin
     Result := Format('Could not start the %s installer: %s', [Title, SysErrorMessage(ResultCode)]);
@@ -178,10 +239,10 @@ begin
   Result := '';
   if DotNetRuntimeMissing then
   begin
-    Result := RunPrerequisite(DotNetFile, '/install /quiet /norestart', '.NET 10 Runtime', NeedsRestart);
+    Result := RunPrerequisite(DotNetUrl, DotNetFile, '/install /quiet /norestart', '.NET 10 Runtime', NeedsRestart);
     if Result <> '' then
       Exit;
   end;
   if WindowsAppSdkMissing then
-    Result := RunPrerequisite(WinAppSdkFile, '--quiet', 'Windows App Runtime 2.0', NeedsRestart);
+    Result := RunPrerequisite(WinAppSdkUrl, WinAppSdkFile, '--quiet', 'Windows App Runtime 2.0', NeedsRestart);
 end;
